@@ -1,0 +1,2405 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title id="html-doc-title">SP GAME CITY - Pro Gaming Lounge & Console Arena</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Oxanium:wght@600;700;800&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg: #03060c;
+      --card-bg: rgba(10, 14, 24, 0.92);
+      --ps5-cyan: #00f0ff;
+      --ps5-blue: #0051ff;
+      --ps2-purple: #c800ff;
+      --neon-green: #00ff66;
+      --neon-yellow: #ffea00;
+      --neon-red: #ff0055;
+      --neon-orange: #ff6600;
+      --border-color: rgba(255, 255, 255, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      background-color: var(--bg);
+      background-image: 
+        radial-gradient(ellipse 80% 50% at 50% -20%, rgba(0, 240, 255, 0.12), transparent),
+        radial-gradient(ellipse 60% 40% at 50% 120%, rgba(200, 0, 255, 0.1), transparent),
+        linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+      color: #e2e8f0;
+      font-family: 'Oxanium', sans-serif;
+      margin: 0;
+      padding: 16px 14px 40px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    /* LOGIN / SIGNUP SCREEN */
+    #auth-screen {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 90vh;
+      width: 100%;
+    }
+    .auth-card {
+      background: var(--card-bg);
+      border: 1px solid var(--ps5-cyan);
+      box-shadow: 0 0 35px rgba(0, 240, 255, 0.2);
+      border-radius: 16px;
+      padding: 32px 28px;
+      width: 100%;
+      max-width: 400px;
+      text-align: center;
+    }
+    .auth-card h1 {
+      font-family: 'Black Ops One', cursive;
+      font-size: 30px;
+      margin: 0 0 6px;
+      background: linear-gradient(180deg, #fff, #00f0ff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .auth-card p {
+      font-size: 12px;
+      color: #94a3b8;
+      margin-bottom: 20px;
+      letter-spacing: 1px;
+    }
+    .auth-input-group {
+      position: relative;
+      margin-bottom: 12px;
+    }
+    .auth-input {
+      width: 100%;
+      height: 42px;
+      background: #050811;
+      border: 1px solid #334155;
+      color: #fff;
+      border-radius: 6px;
+      padding: 0 36px 0 12px;
+      font-family: 'Oxanium', sans-serif;
+      font-size: 14px;
+      outline: none;
+    }
+    .auth-input:focus { border-color: var(--ps5-cyan); }
+    .toggle-pass-btn {
+      position: absolute;
+      right: 10px;
+      top: 11px;
+      background: none;
+      border: none;
+      color: #94a3b8;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .btn-auth {
+      width: 100%;
+      height: 42px;
+      background: linear-gradient(90deg, var(--ps5-blue), var(--ps5-cyan));
+      color: #000;
+      font-weight: 800;
+      font-size: 14px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-family: 'Oxanium', sans-serif;
+      letter-spacing: 1px;
+      margin-top: 4px;
+    }
+    .btn-auth:hover { opacity: 0.9; }
+    .auth-switch-link {
+      margin-top: 16px;
+      font-size: 12px;
+      color: var(--ps5-cyan);
+      cursor: pointer;
+      font-weight: 700;
+      display: inline-block;
+    }
+    .auth-switch-link:hover { text-decoration: underline; }
+
+    /* MAIN APP WRAPPER */
+    #main-app {
+      display: none;
+      width: 100%;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* Brand Header */
+    .hud-header {
+      width: 100%;
+      max-width: 1400px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+    .status-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 8px 16px;
+      background: rgba(9, 14, 26, 0.9);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      font-size: 11px;
+      letter-spacing: 1.5px;
+      color: #94a3b8;
+      margin-bottom: 10px;
+    }
+    .status-indicator {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--neon-green);
+      font-weight: 700;
+    }
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--neon-green);
+      box-shadow: 0 0 10px var(--neon-green);
+      animation: pulse 1.5s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.3; transform: scale(0.85); }
+    }
+
+    /* Admin Top Nav Buttons */
+    .admin-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .nav-btn {
+      background: #0f172a;
+      border: 1px solid #334155;
+      color: #e2e8f0;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-family: 'Oxanium', sans-serif;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .nav-btn:hover {
+      background: var(--ps5-blue);
+      border-color: var(--ps5-cyan);
+      color: #fff;
+    }
+    .nav-btn.logout {
+      border-color: var(--neon-red);
+      color: var(--neon-red);
+    }
+    .nav-btn.logout:hover {
+      background: var(--neon-red);
+      color: #fff;
+    }
+
+    .brand-container {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin: 4px 0;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .brand-logo-img {
+      width: 55px;
+      height: 55px;
+      object-fit: contain;
+      border-radius: 10px;
+      border: 1px solid var(--ps5-cyan);
+      background: #050811;
+      box-shadow: 0 0 15px rgba(0, 240, 255, 0.3);
+    }
+    .brand-title {
+      font-family: 'Black Ops One', cursive;
+      font-size: 40px;
+      letter-spacing: 3px;
+      margin: 0;
+      text-transform: uppercase;
+      background: linear-gradient(180deg, #ffffff 0%, #00f0ff 65%, #0051ff 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 25px rgba(0, 240, 255, 0.4));
+      text-align: center;
+    }
+    .brand-tagline {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 5px;
+      color: #64748b;
+      text-transform: uppercase;
+      text-align: center;
+    }
+
+    /* SUMMARY KPI STRIP */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      width: 100%;
+      max-width: 1400px;
+      margin-bottom: 18px;
+    }
+    .kpi-box {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 12px 14px;
+      text-align: center;
+    }
+    .kpi-label {
+      font-size: 10px;
+      color: #94a3b8;
+      letter-spacing: 1.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+    .kpi-val {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 22px;
+      font-weight: bold;
+      margin-top: 4px;
+      color: var(--ps5-cyan);
+    }
+
+    /* Systems Grid */
+    .arena-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 18px;
+      width: 100%;
+      max-width: 1400px;
+    }
+
+    .station-card {
+      background: var(--card-bg);
+      border-radius: 14px;
+      padding: 16px;
+      border: 1px solid var(--border-color);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+    }
+    .station-card.ps5 {
+      border-top: 3px solid var(--ps5-cyan);
+      box-shadow: 0 8px 25px rgba(0, 240, 255, 0.12);
+    }
+    .station-card.ps2 {
+      border-top: 3px solid var(--ps2-purple);
+      box-shadow: 0 8px 25px rgba(200, 0, 255, 0.12);
+    }
+    .station-card.other {
+      border-top: 3px solid var(--neon-yellow);
+      box-shadow: 0 8px 25px rgba(255, 234, 0, 0.12);
+    }
+
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+    }
+    .sys-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .ps-icons { font-size: 10px; color: #64748b; letter-spacing: 2px; }
+    .console-badge {
+      font-size: 11px;
+      font-weight: 900;
+      padding: 3px 8px;
+      border-radius: 4px;
+      letter-spacing: 1.5px;
+    }
+    .badge-ps5 { background: var(--ps5-blue); color: #fff; box-shadow: 0 0 10px rgba(0, 81, 255, 0.5); }
+    .badge-ps2 { background: var(--ps2-purple); color: #fff; box-shadow: 0 0 10px rgba(200, 0, 255, 0.5); }
+    .badge-other { background: #b45309; color: #fff; }
+
+    /* Controls Rows */
+    .ctrl-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #050811;
+      border: 1px solid var(--border-color);
+      padding: 5px 10px;
+      border-radius: 6px;
+      margin-bottom: 8px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .ctrl-row span { color: #94a3b8; }
+
+    .btn-toggle-grp { display: flex; gap: 3px; flex-wrap: wrap; }
+    .btn-p-pill {
+      background: #111827;
+      border: 1px solid #374151;
+      color: #94a3b8;
+      padding: 3px 7px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 800;
+      cursor: pointer;
+      font-family: 'Oxanium', sans-serif;
+    }
+    .btn-p-pill.active {
+      background: var(--ps5-blue);
+      color: #fff;
+      border-color: var(--ps5-cyan);
+      box-shadow: 0 0 8px rgba(0, 240, 255, 0.5);
+    }
+
+    .rate-text {
+      text-align: center;
+      font-size: 11px;
+      color: #64748b;
+      margin-bottom: 8px;
+      font-weight: 700;
+    }
+    .rate-text strong { color: var(--ps5-cyan); }
+
+    /* Start Time Cluster */
+    .time-inputs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .time-inputs input, .time-inputs select {
+      height: 30px;
+      background: #0c1220;
+      border: 1px solid #334155;
+      color: var(--ps5-cyan);
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 14px;
+      font-weight: bold;
+      border-radius: 4px;
+      padding: 2px 4px;
+      text-align: center;
+      outline: none;
+    }
+    .time-inputs input { width: 44px; }
+    .time-inputs select { width: 56px; cursor: pointer; }
+
+    /* Digital Pods */
+    .digital-pod {
+      background: #020408;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 8px;
+      padding: 6px 10px;
+      margin-bottom: 6px;
+      text-align: center;
+    }
+    .pod-sub {
+      font-size: 9px;
+      color: #64748b;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      font-weight: 800;
+      margin-bottom: 2px;
+    }
+    .clock-live {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 22px;
+      color: var(--neon-green);
+      text-shadow: 0 0 10px rgba(0, 255, 102, 0.4);
+    }
+    .timer-played {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 26px;
+      color: var(--neon-yellow);
+      text-shadow: 0 0 12px rgba(255, 234, 0, 0.4);
+      font-weight: bold;
+    }
+
+    /* 3 Action Buttons */
+    .action-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1.2fr;
+      gap: 6px;
+      margin: 10px 0;
+    }
+    .btn-act {
+      height: 34px;
+      border: none;
+      border-radius: 4px;
+      font-family: 'Oxanium', sans-serif;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+    }
+    .btn-start { background: #0077ff; color: #fff; }
+    .btn-pause { background: #d97706; color: #fff; }
+    .btn-resume { background: #16a34a; color: #fff; box-shadow: 0 0 10px rgba(22, 163, 74, 0.4); }
+    .btn-reset { background: #dc2626; color: #fff; }
+    .btn-act:hover { opacity: 0.9; }
+
+    /* Match Bill Box */
+    .bill-dock {
+      background: #050811;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .bill-row-mini {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #94a3b8;
+      margin-bottom: 3px;
+    }
+    .bill-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 1px dashed #334155;
+      padding-top: 5px;
+      margin-top: 4px;
+    }
+    .bill-meta span { font-size: 12px; font-weight: 800; color: #fff; }
+    .bill-sum {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 20px;
+      font-weight: bold;
+      color: var(--neon-red);
+      text-shadow: 0 0 10px rgba(255, 0, 85, 0.4);
+    }
+    .btn-view-slip {
+      width: 100%;
+      height: 30px;
+      margin-top: 6px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(0, 240, 255, 0.3);
+      color: var(--ps5-cyan);
+      border-radius: 4px;
+      font-family: 'Oxanium', sans-serif;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-view-slip:hover { background: var(--ps5-blue); color: #fff; }
+
+    /* SEPARATE SNACKS TERMINAL */
+    .snacks-terminal {
+      width: 100%;
+      max-width: 1400px;
+      margin-top: 25px;
+      background: var(--card-bg);
+      border: 1px solid rgba(255, 102, 0, 0.3);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 10px 35px rgba(0, 0, 0, 0.7);
+      position: relative;
+    }
+    .snacks-terminal::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0; height: 3px;
+      background: linear-gradient(90deg, var(--neon-orange), var(--neon-yellow));
+      border-radius: 14px 14px 0 0;
+    }
+    .snacks-topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-color);
+      margin-bottom: 14px;
+    }
+    .snacks-topbar h2 {
+      margin: 0;
+      font-size: 18px;
+      color: var(--neon-orange);
+      font-weight: 800;
+    }
+    .btn-all-snacks {
+      height: 32px;
+      padding: 0 14px;
+      background: var(--neon-orange);
+      color: #fff;
+      border: none;
+      border-radius: 4px;
+      font-family: 'Oxanium', sans-serif;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .snack-add-fields {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .snack-add-fields select,
+    .snack-add-fields input {
+      height: 38px;
+      background: #050811;
+      border: 1px solid #334155;
+      color: #fff;
+      border-radius: 4px;
+      padding: 0 12px;
+      font-family: 'Oxanium', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      outline: none;
+    }
+    .snack-add-fields select { flex: 1; min-width: 160px; }
+    .snack-add-fields input[type="text"] { flex: 2; min-width: 180px; }
+    .snack-add-fields input[type="number"] { width: 110px; }
+    .btn-snack-add {
+      height: 38px;
+      padding: 0 18px;
+      background: var(--neon-orange);
+      border: none;
+      color: #fff;
+      border-radius: 4px;
+      font-family: 'Oxanium', sans-serif;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .snacks-sum-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #020408;
+      padding: 10px 16px;
+      border-radius: 6px;
+      margin-bottom: 14px;
+      border: 1px solid var(--border-color);
+    }
+    .snacks-sum-banner span { font-weight: 700; font-size: 13px; color: #94a3b8; }
+    .snacks-sum-value {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 22px;
+      font-weight: bold;
+      color: var(--neon-green);
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      text-align: left;
+      padding: 8px 12px;
+      background: #020408;
+      color: #64748b;
+      font-weight: 800;
+      border-bottom: 1px solid var(--border-color);
+      font-size: 11px;
+      letter-spacing: 1px;
+    }
+    td {
+      padding: 8px 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    }
+    .sys-tag {
+      background: #111827;
+      color: var(--ps5-cyan);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 800;
+      font-size: 11px;
+    }
+    .btn-row-del {
+      background: transparent;
+      border: 1px solid var(--neon-red);
+      color: var(--neon-red);
+      padding: 3px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .btn-row-edit {
+      background: transparent;
+      border: 1px solid var(--ps5-cyan);
+      color: var(--ps5-cyan);
+      padding: 3px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 800;
+      margin-right: 4px;
+    }
+
+    /* ADMIN DRAWER MODALS */
+    .admin-modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.88);
+      backdrop-filter: blur(5px);
+      justify-content: center;
+      align-items: center;
+      z-index: 9998;
+      padding: 16px;
+    }
+    .admin-modal-box {
+      background: #090e1a;
+      border: 1px solid var(--ps5-cyan);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 980px;
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: 22px;
+      box-shadow: 0 0 40px rgba(0, 240, 255, 0.25);
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+    }
+    .modal-header h2 {
+      margin: 0;
+      font-size: 20px;
+      color: var(--ps5-cyan);
+    }
+    .btn-close-modal {
+      background: var(--neon-red);
+      color: #fff;
+      border: none;
+      border-radius: 4px;
+      padding: 5px 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .form-grid input, .form-grid select {
+      height: 38px;
+      background: #050811;
+      border: 1px solid #334155;
+      color: #fff;
+      border-radius: 6px;
+      padding: 0 10px;
+      font-family: 'Oxanium', sans-serif;
+      font-size: 13px;
+    }
+
+    /* BOOKING TIME SLOT CALCULATOR ROW */
+    .booking-time-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      background: #020408;
+      border: 1px solid #1e293b;
+      padding: 10px 14px;
+      border-radius: 8px;
+      margin-bottom: 14px;
+    }
+    .time-field-grp {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .time-field-grp label {
+      font-size: 10px;
+      color: #94a3b8;
+      font-weight: 800;
+      letter-spacing: 1px;
+    }
+    .time-field-grp input[type="time"] {
+      height: 36px;
+      background: #0c1220;
+      border: 1px solid #334155;
+      color: var(--ps5-cyan);
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 14px;
+      border-radius: 6px;
+      padding: 0 10px;
+      outline: none;
+    }
+    .duration-badge-box {
+      background: rgba(0, 255, 102, 0.1);
+      border: 1px solid var(--neon-green);
+      color: var(--neon-green);
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 15px;
+      font-weight: bold;
+      margin-top: 14px;
+    }
+
+    /* FULLSCREEN OVERTIME ALARM */
+    #alarm-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(180, 0, 0, 0.92);
+      z-index: 99999;
+      justify-content: center;
+      align-items: center;
+      flex-direction: column;
+      animation: alertBlink 0.6s infinite alternate;
+    }
+    @keyframes alertBlink {
+      from { background: rgba(220, 0, 0, 0.95); }
+      to { background: rgba(80, 0, 0, 0.95); }
+    }
+    .alert-card {
+      background: #000;
+      border: 3px solid #ff0055;
+      padding: 26px 36px;
+      border-radius: 10px;
+      text-align: center;
+      box-shadow: 0 0 50px #ff0055;
+    }
+    .alert-card h1 { font-family: 'Black Ops One'; font-size: 38px; color: #ffea00; margin: 0; }
+    .alert-card p { font-size: 17px; margin: 12px 0; color: #fff; font-weight: 700; }
+    .btn-dismiss {
+      background: #ffea00;
+      color: #000;
+      font-size: 15px;
+      font-weight: 900;
+      padding: 10px 22px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-family: 'Oxanium', sans-serif;
+    }
+
+    /* RECEIPT MODAL */
+    .receipt-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.9);
+      backdrop-filter: blur(4px);
+      justify-content: center;
+      align-items: center;
+      z-index: 9999;
+    }
+    .receipt-paper {
+      background: #ffffff;
+      color: #000;
+      width: 330px;
+      padding: 22px 18px;
+      border-radius: 4px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.9);
+      font-family: 'Courier New', Courier, monospace;
+    }
+    .paper-title { text-align: center; margin: 0; font-size: 18px; font-weight: 900; }
+    .paper-sub { text-align: center; font-size: 11px; color: #444; margin-top: 2px; }
+    .paper-line { border-bottom: 1px dashed #333; margin: 8px 0; }
+    .paper-row { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
+    .paper-total {
+      display: flex;
+      justify-content: space-between;
+      font-size: 16px;
+      font-weight: 900;
+      margin-top: 8px;
+      border-top: 2px dashed #000;
+      padding-top: 6px;
+    }
+    .paper-btns { display: flex; gap: 8px; margin-top: 14px; }
+    .paper-btns button {
+      flex: 1;
+      height: 34px;
+      border-radius: 4px;
+      font-family: sans-serif;
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
+      border: none;
+    }
+    .btn-receipt-print { background: #0284c7; color: #fff; }
+    .btn-receipt-close { background: #475569; color: #fff; }
+  </style>
+</head>
+<body>
+
+  <!-- ADMIN LOGIN / SIGN UP SCREEN WITH TOGGLE -->
+  <div id="auth-screen">
+    <div class="auth-card">
+      <h1 id="auth-site-name">SP GAME CITY</h1>
+      <p id="auth-subtitle">ADMIN SECURITY PORTAL</p>
+      
+      <div class="auth-input-group">
+        <input type="text" id="auth-user" class="auth-input" placeholder="Admin Username">
+      </div>
+      <div class="auth-input-group">
+        <input type="password" id="auth-pass" class="auth-input" placeholder="Admin Password">
+        <button type="button" class="toggle-pass-btn" onclick="togglePasswordVisibility('auth-pass', this)">👁️</button>
+      </div>
+      <div class="auth-input-group" id="confirm-pass-group" style="display:none;">
+        <input type="password" id="auth-pass-confirm" class="auth-input" placeholder="Confirm Password">
+        <button type="button" class="toggle-pass-btn" onclick="togglePasswordVisibility('auth-pass-confirm', this)">👁️</button>
+      </div>
+
+      <button class="btn-auth" id="auth-submit-btn" onclick="handleAuthSubmit()">LOGIN TO ARENA</button>
+
+      <div>
+        <span class="auth-switch-link" id="auth-switch-btn" onclick="toggleAuthMode()">New Admin? Click here to Sign Up</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN PROTECTED APPLICATION -->
+  <div id="main-app">
+    <!-- Brand HUD Header -->
+    <div class="hud-header">
+      <div class="status-bar">
+        <div class="status-indicator">
+          <span class="status-dot"></span>
+          ADMIN ONLINE • <span id="logged-admin-name">ADMIN</span>
+        </div>
+        <div class="admin-nav">
+          <button class="nav-btn" onclick="openHistoryModal()">📊 REVENUE HISTORY</button>
+          <button class="nav-btn" onclick="openBookingModal()">📋 REGISTER BOOKING</button>
+          <button class="nav-btn" onclick="openSystemsModal()">🎮 MANAGE SYSTEMS</button>
+          <button class="nav-btn" onclick="openProfileModal()">👤 PROFILE & LOGO</button>
+          <button class="nav-btn logout" onclick="logoutAdmin()">🚪 LOGOUT</button>
+        </div>
+      </div>
+      <div class="brand-container">
+        <img id="header-logo-img" src="" alt="Logo" class="brand-logo-img" style="display:none;">
+        <div>
+          <h1 class="brand-title" id="display-brand-title">SP GAME CITY</h1>
+          <div class="brand-tagline" id="display-brand-tagline">Pro Gaming Lounge & Console Arena</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LIVE ANALYTICS STRIP -->
+    <div class="kpi-strip">
+      <div class="kpi-box">
+        <div class="kpi-label">Game Revenue</div>
+        <div class="kpi-val" id="kpi-game-rev">₹0.00</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-label">Snacks Sales</div>
+        <div class="kpi-val" style="color:var(--neon-orange);" id="kpi-snack-rev">₹0.00</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-label">Total Hours Played</div>
+        <div class="kpi-val" style="color:var(--neon-yellow);" id="kpi-hours">0.00 hrs</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-label">Total Players</div>
+        <div class="kpi-val" style="color:var(--ps2-purple);" id="kpi-players">0</div>
+      </div>
+      <div class="kpi-box" style="border-color:var(--neon-green);">
+        <div class="kpi-label">Grand Total Revenue</div>
+        <div class="kpi-val" style="color:var(--neon-green);" id="kpi-grand-total">₹0.00</div>
+      </div>
+    </div>
+
+    <!-- Systems Grid -->
+    <div class="arena-grid" id="arena-grid"></div>
+
+    <!-- SEPARATE SNACKS TERMINAL -->
+    <div class="snacks-terminal">
+      <div class="snacks-topbar">
+        <h2>🍿 SNACKS & COLD DRINKS COUNTER (LINKS TO SYSTEM BILL)</h2>
+        <button class="btn-all-snacks" onclick="openAllSnacksSlip()">🧾 ALL SNACKS SLIP</button>
+      </div>
+
+      <div class="snack-add-fields">
+        <select id="snack-target-sys"></select>
+        <input type="text" id="snack-name" placeholder="Item Name (e.g. Sprite, Thums Up, Lays, Samosa)">
+        <input type="number" id="snack-price" placeholder="Price (₹)">
+        <button class="btn-snack-add" onclick="addNewSnack()">+ ADD SNACK</button>
+      </div>
+
+      <div class="snacks-sum-banner">
+        <span>Active Snacks Bill Amount:</span>
+        <span class="snacks-sum-value" id="snacks-overall-total">₹0.00</span>
+      </div>
+
+      <div style="overflow-x: auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>SYSTEM</th>
+              <th>ITEM NAME</th>
+              <th>PRICE</th>
+              <th>ORDER TIME (12HR)</th>
+              <th style="text-align: right;">ACTION</th>
+            </tr>
+          </thead>
+          <tbody id="snacks-table-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 1: REVENUE HISTORY & RECOVERY / RESET -->
+  <div class="admin-modal-backdrop" id="history-modal">
+    <div class="admin-modal-box">
+      <div class="modal-header">
+        <h2>📊 REVENUE HISTORY & FILTER (DAYS, MONTHS, YEARS)</h2>
+        <button class="btn-close-modal" onclick="closeModal('history-modal')">CLOSE</button>
+      </div>
+
+      <div style="display:flex; flex-wrap:wrap; gap:10px; margin-bottom:14px; align-items:center; background:#050811; padding:10px; border-radius:8px;">
+        <div>
+          <label style="font-size:10px; color:#94a3b8; font-weight:800; display:block; margin-bottom:2px;">FILTER TYPE</label>
+          <select id="hist-filter-type" style="height:34px; background:#0c1220; color:#fff; border:1px solid #334155; border-radius:4px; padding:0 8px;" onchange="renderHistoryTable()">
+            <option value="all">All Days (Complete)</option>
+            <option value="day">Specific Day</option>
+            <option value="month">Specific Month</option>
+            <option value="year">Specific Year</option>
+          </select>
+        </div>
+        <div id="filter-date-container" style="display:none;">
+          <label style="font-size:10px; color:#94a3b8; font-weight:800; display:block; margin-bottom:2px;" id="filter-date-lbl">SELECT DATE</label>
+          <input type="date" id="hist-filter-date" style="height:34px; background:#0c1220; color:#fff; border:1px solid #334155; border-radius:4px; padding:0 8px;" onchange="renderHistoryTable()">
+        </div>
+        <div id="filter-month-container" style="display:none;">
+          <label style="font-size:10px; color:#94a3b8; font-weight:800; display:block; margin-bottom:2px;">SELECT MONTH</label>
+          <input type="month" id="hist-filter-month" style="height:34px; background:#0c1220; color:#fff; border:1px solid #334155; border-radius:4px; padding:0 8px;" onchange="renderHistoryTable()">
+        </div>
+        <div id="filter-year-container" style="display:none;">
+          <label style="font-size:10px; color:#94a3b8; font-weight:800; display:block; margin-bottom:2px;">SELECT YEAR</label>
+          <input type="number" id="hist-filter-year" value="2026" style="height:34px; width:90px; background:#0c1220; color:#fff; border:1px solid #334155; border-radius:4px; padding:0 8px;" onchange="renderHistoryTable()">
+        </div>
+        <div style="margin-left:auto; display:flex; gap:8px;">
+          <button class="nav-btn" style="background:#dc2626; border-color:#dc2626; color:#fff;" onclick="resetAllHistory()">🗑️ RESET HISTORY (TRASH)</button>
+          <button class="nav-btn" id="btn-open-trash" style="background:#16a34a; border-color:#16a34a; color:#fff;" onclick="openTrashBinModal()">♻️ RECOVERY BIN (0)</button>
+        </div>
+      </div>
+
+      <div class="kpi-strip" style="margin-bottom:14px;">
+        <div class="kpi-box">
+          <div class="kpi-label">Filtered Game Bill</div>
+          <div class="kpi-val" id="hist-game-rev">₹0.00</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Filtered Snacks Sales</div>
+          <div class="kpi-val" style="color:var(--neon-orange);" id="hist-snack-rev">₹0.00</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Filtered Hours</div>
+          <div class="kpi-val" style="color:var(--neon-yellow);" id="hist-hours">0.00 hrs</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Filtered Players</div>
+          <div class="kpi-val" style="color:var(--ps2-purple);" id="hist-players">0</div>
+        </div>
+        <div class="kpi-box" style="border-color:var(--neon-green);">
+          <div class="kpi-label">Grand Total</div>
+          <div class="kpi-val" style="color:var(--neon-green);" id="hist-grand-total">₹0.00</div>
+        </div>
+      </div>
+
+      <!-- Edit History Form -->
+      <div id="edit-history-box" style="display:none; background:#050811; border:1px solid var(--ps5-cyan); padding:12px; border-radius:8px; margin-bottom:14px;">
+        <div style="font-size:12px; color:var(--ps5-cyan); font-weight:800; margin-bottom:8px;">EDIT HISTORY RECORD</div>
+        <input type="hidden" id="edit-hist-id">
+        <div class="form-grid" style="margin-bottom:8px;">
+          <input type="text" id="edit-hist-sys" placeholder="System Name">
+          <input type="number" id="edit-hist-players" placeholder="Players">
+          <input type="number" step="0.01" id="edit-hist-mins" placeholder="Minutes Played">
+          <input type="number" step="0.01" id="edit-hist-gamebill" placeholder="Player Bill (₹)">
+          <input type="number" step="0.01" id="edit-hist-snackbill" placeholder="Snacks Bill (₹)">
+        </div>
+        <button class="btn-auth" style="height:34px; width:auto; padding:0 16px;" onclick="saveEditedHistory()">SAVE CHANGES</button>
+        <button class="btn-close-modal" style="height:34px; margin-left:6px;" onclick="document.getElementById('edit-history-box').style.display='none'">CANCEL</button>
+      </div>
+
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>DATE & TIME</th>
+              <th>SYSTEM</th>
+              <th>PLAYERS</th>
+              <th>DURATION</th>
+              <th>PLAYER BILL</th>
+              <th>SNACKS BILL</th>
+              <th>TOTAL</th>
+              <th style="text-align:right;">ACTIONS</th>
+            </tr>
+          </thead>
+          <tbody id="history-table-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 1.5: TRASH BIN / RECOVERY MODAL -->
+  <div class="admin-modal-backdrop" id="trash-modal">
+    <div class="admin-modal-box" style="max-width:750px;">
+      <div class="modal-header">
+        <h2>♻️ RECOVERY BIN (DELETED HISTORY)</h2>
+        <button class="btn-close-modal" onclick="closeModal('trash-modal')">CLOSE</button>
+      </div>
+      <p style="font-size:12px; color:#94a3b8; margin-bottom:12px;">Neenga reset panna all history records inge irukkum. Thevaina records-aiyum **Restore** pannikkalam.</p>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>DATE & TIME</th>
+              <th>SYSTEM</th>
+              <th>PLAYERS</th>
+              <th>TOTAL</th>
+              <th style="text-align:right;">ACTION</th>
+            </tr>
+          </thead>
+          <tbody id="trash-table-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: REGISTER BOOK (WITH START & END TIME + AUTO HOURS CALCULATOR) -->
+  <div class="admin-modal-backdrop" id="booking-modal">
+    <div class="admin-modal-box">
+      <div class="modal-header">
+        <h2>📋 REGISTER BOOKING (WALK-IN & ADVANCE ENTRY)</h2>
+        <button class="btn-close-modal" onclick="closeModal('booking-modal')">CLOSE</button>
+      </div>
+
+      <div style="background:#050811; padding:14px; border-radius:10px; border:1px solid var(--border-color); margin-bottom:16px;">
+        <div class="form-grid" style="margin-bottom:10px;">
+          <input type="text" id="book-player-name" placeholder="Player Name *">
+          <input type="text" id="book-mobile" placeholder="Mobile Number *">
+          <select id="book-system-select"></select>
+          <input type="number" id="book-amount" placeholder="Paid Amount (₹) *">
+        </div>
+
+        <div class="booking-time-row">
+          <div class="time-field-grp">
+            <label>GAME START TIME</label>
+            <input type="time" id="book-start-time" onchange="calculateBookingDuration()">
+          </div>
+          <div class="time-field-grp">
+            <label>GAME END TIME</label>
+            <input type="time" id="book-end-time" onchange="calculateBookingDuration()">
+          </div>
+          <div class="duration-badge-box" id="book-calc-duration">
+            ⏱️ Duration: 0 hrs 0 mins
+          </div>
+          <div style="margin-left:auto;">
+            <button class="btn-auth" style="height:40px; padding:0 22px; margin-top:14px;" onclick="saveBookingEntry()">+ SAVE BOOKING</button>
+          </div>
+        </div>
+      </div>
+
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>DATE</th>
+              <th>PLAYER NAME</th>
+              <th>MOBILE NO</th>
+              <th>SYSTEM</th>
+              <th>TIME SLOT (START - END)</th>
+              <th>TOTAL HOURS</th>
+              <th>AMOUNT</th>
+              <th style="text-align:right;">ACTION</th>
+            </tr>
+          </thead>
+          <tbody id="booking-table-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: MANAGE SYSTEMS (UNLIMITED ADD & DELETE) -->
+  <div class="admin-modal-backdrop" id="systems-modal">
+    <div class="admin-modal-box">
+      <div class="modal-header">
+        <h2>🎮 ADD / DELETE GAMING SYSTEMS (UNLIMITED)</h2>
+        <button class="btn-close-modal" onclick="closeModal('systems-modal')">CLOSE</button>
+      </div>
+
+      <input type="hidden" id="sys-edit-id">
+      <div class="form-grid">
+        <input type="text" id="sys-form-name" placeholder="System Title (e.g. 5 SYSTEM / CARROM)">
+        <select id="sys-form-console">
+          <option value="PS5">PS5</option>
+          <option value="PS2">PS2</option>
+          <option value="OTHER">CARROM / VR / OTHER</option>
+        </select>
+        <input type="number" id="sys-form-rate" placeholder="30-Min Rate (1P) ₹">
+        <button class="btn-auth" style="height:38px; margin-top:0;" id="sys-form-btn" onclick="saveSystemConfig()">+ ADD SYSTEM</button>
+      </div>
+
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>SYSTEM TITLE</th>
+              <th>CONSOLE TYPE</th>
+              <th>30-MIN RATE (1P)</th>
+              <th>1-HOUR RATE (1P)</th>
+              <th style="text-align:right;">ACTIONS</th>
+            </tr>
+          </thead>
+          <tbody id="systems-manage-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 4: ADMIN PROFILE & WEBSITE LOGO / NAME -->
+  <div class="admin-modal-backdrop" id="profile-modal">
+    <div class="admin-modal-box" style="max-width:480px;">
+      <div class="modal-header">
+        <h2>👤 PROFILE & WEBSITE LOGO EDIT</h2>
+        <button class="btn-close-modal" onclick="closeModal('profile-modal')">CLOSE</button>
+      </div>
+
+      <label style="font-size:11px; color:#94a3b8; font-weight:800;">WEBSITE NAME (TITLE)</label>
+      <input type="text" id="prof-site-title" class="auth-input" style="margin-top:4px;" placeholder="Website Name">
+
+      <label style="font-size:11px; color:#94a3b8; font-weight:800; margin-top:8px; display:block;">WEBSITE TAGLINE</label>
+      <input type="text" id="prof-site-tagline" class="auth-input" style="margin-top:4px;" placeholder="Website Tagline">
+
+      <label style="font-size:11px; color:#94a3b8; font-weight:800; margin-top:8px; display:block;">LOGO IMAGE URL (OR UPLOAD FILE)</label>
+      <input type="text" id="prof-logo-url" class="auth-input" style="margin-top:4px;" placeholder="https://... image link">
+      <input type="file" id="prof-logo-file" class="auth-input" style="margin-top:4px; padding:6px;" accept="image/*" onchange="handleLogoUpload(event)">
+
+      <label style="font-size:11px; color:#94a3b8; font-weight:800; margin-top:8px; display:block;">ADMIN USERNAME</label>
+      <input type="text" id="prof-admin-user" class="auth-input" style="margin-top:4px;" placeholder="Admin Username">
+
+      <label style="font-size:11px; color:#94a3b8; font-weight:800; margin-top:8px; display:block;">NEW PASSWORD (Leave blank to keep current)</label>
+      <div class="auth-input-group" style="margin-top:4px; margin-bottom:0;">
+        <input type="password" id="prof-admin-pass" class="auth-input" placeholder="New Admin Password">
+        <button type="button" class="toggle-pass-btn" onclick="togglePasswordVisibility('prof-admin-pass', this)">👁️</button>
+      </div>
+
+      <button class="btn-auth" style="margin-top:16px;" onclick="saveProfileSettings()">SAVE PROFILE & LOGO</button>
+    </div>
+  </div>
+
+  <!-- FULLSCREEN ALARM MODAL -->
+  <div id="alarm-overlay">
+    <div class="alert-card">
+      <h1>TIME'S UP!</h1>
+      <p id="alert-msg">1 SYSTEM REACHED TARGET LIMIT!</p>
+      <div style="font-size:12px; color:#aaa; margin-bottom:15px;">Note: Time is still running & accumulating cost.</div>
+      <button class="btn-dismiss" onclick="dismissAlarm()">DISMISS ALARM</button>
+    </div>
+  </div>
+
+  <!-- RECEIPT MODAL -->
+  <div class="receipt-backdrop" id="receipt-modal">
+    <div class="receipt-paper">
+      <div class="paper-title" id="receipt-shop-title">SP GAME CITY</div>
+      <div class="paper-sub" id="receipt-category">CONSOLE BILL</div>
+      <div class="paper-line"></div>
+
+      <div class="paper-row">
+        <span>Target:</span>
+        <strong id="receipt-target-name">--</strong>
+      </div>
+      <div class="paper-row">
+        <span>Date & Time:</span>
+        <span id="receipt-time-stamp">--</span>
+      </div>
+
+      <div class="paper-line"></div>
+      <div id="receipt-details"></div>
+
+      <div class="paper-total">
+        <span>TOTAL BILL:</span>
+        <span id="receipt-total-sum">₹0.00</span>
+      </div>
+
+      <div class="paper-btns">
+        <button class="btn-receipt-print" onclick="window.print()">PRINT</button>
+        <button class="btn-receipt-close" onclick="closeReceipt()">CLOSE</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const LS_ADMIN = "sp_arena_admin_v3";
+    const LS_SITE = "sp_arena_site_v3";
+    const LS_SYSTEMS = "sp_arena_systems_v3";
+    const LS_HISTORY = "sp_arena_history_v3";
+    const LS_TRASH = "sp_arena_trash_v3";
+    const LS_BOOKINGS = "sp_arena_bookings_v3";
+    const LS_SNACKS = "sp_arena_snacks_v3";
+
+    const defaultSystems = [
+      { id: 1, name: "1 SYSTEM", console: "PS5", baseHalfHour: 50 },
+      { id: 2, name: "2 SYSTEM", console: "PS5", baseHalfHour: 50 },
+      { id: 3, name: "3 SYSTEM", console: "PS5", baseHalfHour: 50 },
+      { id: 4, name: "4 SYSTEM", console: "PS2", baseHalfHour: 40 }
+    ];
+
+    let siteSettings = JSON.parse(localStorage.getItem(LS_SITE)) || {
+      title: "SP GAME CITY",
+      tagline: "Pro Gaming Lounge & Console Arena",
+      logo: ""
+    };
+
+    let systemConfigs = JSON.parse(localStorage.getItem(LS_SYSTEMS)) || defaultSystems;
+    let historyList = JSON.parse(localStorage.getItem(LS_HISTORY)) || [];
+    let trashList = JSON.parse(localStorage.getItem(LS_TRASH)) || [];
+    let bookingList = JSON.parse(localStorage.getItem(LS_BOOKINGS)) || [];
+    let snacksList = JSON.parse(localStorage.getItem(LS_SNACKS)) || [];
+
+    let audioCtx = null;
+    let alarmInterval = null;
+    let state = [];
+    let isSignupMode = false;
+
+    // --- 1. AUTHENTICATION & SIGN UP TOGGLE ---
+    function initAuth() {
+      applySiteBranding();
+      const adminData = JSON.parse(localStorage.getItem(LS_ADMIN));
+      const isLoggedIn = sessionStorage.getItem("sp_admin_logged") === "true";
+
+      if (!adminData) {
+        // Force signup if no admin exists
+        isSignupMode = true;
+        updateAuthUI();
+      } else if (isLoggedIn) {
+        unlockApp(adminData.username);
+      } else {
+        isSignupMode = false;
+        updateAuthUI();
+      }
+    }
+
+    function toggleAuthMode() {
+      isSignupMode = !isSignupMode;
+      updateAuthUI();
+    }
+
+    function updateAuthUI() {
+      const subtitle = document.getElementById("auth-subtitle");
+      const confirmGrp = document.getElementById("confirm-pass-group");
+      const submitBtn = document.getElementById("auth-submit-btn");
+      const switchBtn = document.getElementById("auth-switch-btn");
+
+      if (isSignupMode) {
+        subtitle.innerText = "CREATE NEW ADMIN ACCOUNT (SIGN UP)";
+        confirmGrp.style.display = "block";
+        submitBtn.innerText = "SIGN UP & ENTER";
+        switchBtn.innerText = "Already have an account? Click here to Login";
+      } else {
+        subtitle.innerText = "ADMIN LOGIN PORTAL";
+        confirmGrp.style.display = "none";
+        submitBtn.innerText = "LOGIN TO ARENA";
+        switchBtn.innerText = "New Admin? Click here to Sign Up";
+      }
+    }
+
+    function togglePasswordVisibility(inputId, btnEl) {
+      const input = document.getElementById(inputId);
+      if (input.type === "password") {
+        input.type = "text";
+        btnEl.innerText = "🙈";
+      } else {
+        input.type = "password";
+        btnEl.innerText = "👁️";
+      }
+    }
+
+    function handleAuthSubmit() {
+      const user = document.getElementById("auth-user").value.trim();
+      const pass = document.getElementById("auth-pass").value.trim();
+      const confirmPass = document.getElementById("auth-pass-confirm").value.trim();
+      let adminData = JSON.parse(localStorage.getItem(LS_ADMIN));
+
+      if (!user || !pass) {
+        alert("Please enter both Username and Password!");
+        return;
+      }
+
+      if (isSignupMode) {
+        if (pass !== confirmPass) {
+          alert("Passwords do not match!");
+          return;
+        }
+        const newAdmin = { username: user, password: pass };
+        localStorage.setItem(LS_ADMIN, JSON.stringify(newAdmin));
+        sessionStorage.setItem("sp_admin_logged", "true");
+        unlockApp(user);
+      } else {
+        if (!adminData) {
+          alert("No admin account found. Please sign up first!");
+          isSignupMode = true;
+          updateAuthUI();
+          return;
+        }
+        if (user === adminData.username && pass === adminData.password) {
+          sessionStorage.setItem("sp_admin_logged", "true");
+          unlockApp(user);
+        } else {
+          alert("Invalid Username or Password!");
+        }
+      }
+    }
+
+    function unlockApp(username) {
+      document.getElementById("auth-screen").style.display = "none";
+      document.getElementById("main-app").style.display = "flex";
+      document.getElementById("logged-admin-name").innerText = username.toUpperCase();
+      syncStateWithConfigs();
+      renderCards();
+      renderSnackSystemDropdown();
+      renderBookingSystemDropdown();
+      renderSnacksTable();
+      updateAnalyticsKPIs();
+    }
+
+    function logoutAdmin() {
+      sessionStorage.removeItem("sp_admin_logged");
+      location.reload();
+    }
+
+    function applySiteBranding() {
+      document.getElementById("html-doc-title").innerText = `${siteSettings.title} - ${siteSettings.tagline}`;
+      document.getElementById("auth-site-name").innerText = siteSettings.title;
+      document.getElementById("display-brand-title").innerText = siteSettings.title;
+      document.getElementById("display-brand-tagline").innerText = siteSettings.tagline;
+      document.getElementById("receipt-shop-title").innerText = siteSettings.title;
+
+      const logoImg = document.getElementById("header-logo-img");
+      if (siteSettings.logo) {
+        logoImg.src = siteSettings.logo;
+        logoImg.style.display = "block";
+      } else {
+        logoImg.style.display = "none";
+      }
+    }
+
+    // --- 2. STATE & UNLIMITED SYSTEMS ---
+    function syncStateWithConfigs() {
+      const oldStateMap = {};
+      state.forEach(s => oldStateMap[s.id] = s);
+
+      state = systemConfigs.map(cfg => {
+        if (oldStateMap[cfg.id]) {
+          return {
+            ...oldStateMap[cfg.id],
+            name: cfg.name,
+            console: cfg.console,
+            baseHalfHour: cfg.baseHalfHour
+          };
+        }
+        const now = new Date();
+        let h = now.getHours();
+        const ampm = h >= 12 ? "PM" : "AM";
+        h = h % 12 || 12;
+        return {
+          id: cfg.id,
+          name: cfg.name,
+          console: cfg.console,
+          baseHalfHour: cfg.baseHalfHour,
+          players: 1,
+          targetMins: 30,
+          isRunning: false,
+          isPaused: false,
+          startH: h,
+          startM: now.getMinutes(),
+          startAmpm: ampm,
+          startTimeDate: null,
+          pausedTotalSeconds: 0,
+          pauseTimestamp: null,
+          alarmTriggered: false
+        };
+      });
+    }
+
+    function openSystemsModal() {
+      renderManageSystemsTable();
+      document.getElementById("systems-modal").style.display = "flex";
+    }
+
+    function renderManageSystemsTable() {
+      const tbody = document.getElementById("systems-manage-body");
+      tbody.innerHTML = "";
+      systemConfigs.forEach(sys => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><strong>${sys.name}</strong></td>
+          <td><span class="sys-tag">${sys.console}</span></td>
+          <td>₹${sys.baseHalfHour}</td>
+          <td>₹${sys.baseHalfHour * 2}</td>
+          <td style="text-align:right;">
+            <button class="btn-row-edit" onclick="editSystemConfig(${sys.id})">Edit</button>
+            <button class="btn-row-del" onclick="deleteSystemConfig(${sys.id})">Delete</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function saveSystemConfig() {
+      const editId = document.getElementById("sys-edit-id").value;
+      const name = document.getElementById("sys-form-name").value.trim();
+      const consoleType = document.getElementById("sys-form-console").value;
+      const rate = parseFloat(document.getElementById("sys-form-rate").value);
+
+      if (!name || isNaN(rate) || rate <= 0) {
+        alert("Enter valid system title and 30-min rate!");
+        return;
+      }
+
+      if (editId) {
+        const idx = systemConfigs.findIndex(s => s.id == editId);
+        if (idx > -1) {
+          systemConfigs[idx] = { id: parseInt(editId), name, console: consoleType, baseHalfHour: rate };
+        }
+        document.getElementById("sys-edit-id").value = "";
+        document.getElementById("sys-form-btn").innerText = "+ ADD SYSTEM";
+      } else {
+        const newId = systemConfigs.length > 0 ? Math.max(...systemConfigs.map(s => s.id)) + 1 : 1;
+        systemConfigs.push({ id: newId, name, console: consoleType, baseHalfHour: rate });
+      }
+
+      localStorage.setItem(LS_SYSTEMS, JSON.stringify(systemConfigs));
+      document.getElementById("sys-form-name").value = "";
+      document.getElementById("sys-form-rate").value = "";
+
+      syncStateWithConfigs();
+      renderCards();
+      renderSnackSystemDropdown();
+      renderBookingSystemDropdown();
+      renderManageSystemsTable();
+    }
+
+    function editSystemConfig(id) {
+      const sys = systemConfigs.find(s => s.id === id);
+      if (!sys) return;
+      document.getElementById("sys-edit-id").value = sys.id;
+      document.getElementById("sys-form-name").value = sys.name;
+      document.getElementById("sys-form-console").value = sys.console;
+      document.getElementById("sys-form-rate").value = sys.baseHalfHour;
+      document.getElementById("sys-form-btn").innerText = "UPDATE SYSTEM";
+    }
+
+    function deleteSystemConfig(id) {
+      if (!confirm("Delete this system?")) return;
+      systemConfigs = systemConfigs.filter(s => s.id !== id);
+      localStorage.setItem(LS_SYSTEMS, JSON.stringify(systemConfigs));
+      syncStateWithConfigs();
+      renderCards();
+      renderSnackSystemDropdown();
+      renderBookingSystemDropdown();
+      renderManageSystemsTable();
+    }
+
+    // --- 3. PROFILE & LOGO UPLOAD ---
+    function openProfileModal() {
+      const adminData = JSON.parse(localStorage.getItem(LS_ADMIN)) || { username: "admin" };
+      document.getElementById("prof-site-title").value = siteSettings.title;
+      document.getElementById("prof-site-tagline").value = siteSettings.tagline;
+      document.getElementById("prof-logo-url").value = siteSettings.logo;
+      document.getElementById("prof-admin-user").value = adminData.username;
+      document.getElementById("prof-admin-pass").value = "";
+      document.getElementById("profile-modal").style.display = "flex";
+    }
+
+    function handleLogoUpload(event) {
+      const file = event.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          document.getElementById("prof-logo-url").value = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+    }
+
+    function saveProfileSettings() {
+      const newTitle = document.getElementById("prof-site-title").value.trim();
+      const newTag = document.getElementById("prof-site-tagline").value.trim();
+      const newLogo = document.getElementById("prof-logo-url").value.trim();
+      const newUser = document.getElementById("prof-admin-user").value.trim();
+      const newPass = document.getElementById("prof-admin-pass").value.trim();
+
+      if (!newTitle || !newUser) {
+        alert("Website Name and Admin Username cannot be empty!");
+        return;
+      }
+
+      siteSettings.title = newTitle;
+      siteSettings.tagline = newTag || "Pro Gaming Lounge & Console Arena";
+      siteSettings.logo = newLogo;
+      localStorage.setItem(LS_SITE, JSON.stringify(siteSettings));
+
+      let adminData = JSON.parse(localStorage.getItem(LS_ADMIN)) || {};
+      adminData.username = newUser;
+      if (newPass) adminData.password = newPass;
+      localStorage.setItem(LS_ADMIN, JSON.stringify(adminData));
+
+      document.getElementById("logged-admin-name").innerText = newUser.toUpperCase();
+      applySiteBranding();
+      closeModal("profile-modal");
+      alert("Profile & Logo updated successfully!");
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).style.display = "none";
+    }
+
+    // --- 4. TIME & BILLING LOGIC ---
+    function format12(d) {
+      let h = d.getHours();
+      const m = String(d.getMinutes()).padStart(2, '0');
+      const s = String(d.getSeconds()).padStart(2, '0');
+      const ampm = h >= 12 ? 'PM' : 'AM';
+      h = h % 12 || 12;
+      return `${String(h).padStart(2,'0')}:${m}:${s} ${ampm}`;
+    }
+
+    function formatTime24To12(timeStr) {
+      if (!timeStr) return "--";
+      const [hStr, mStr] = timeStr.split(":");
+      let h = parseInt(hStr, 10);
+      const ampm = h >= 12 ? "PM" : "AM";
+      h = h % 12 || 12;
+      return `${String(h).padStart(2, '0')}:${mStr} ${ampm}`;
+    }
+
+    function getSystemSnacksTotal(sysId) {
+      return snacksList
+        .filter(item => item.sysId === sysId)
+        .reduce((sum, item) => sum + item.price, 0);
+    }
+
+    function renderCards() {
+      const container = document.getElementById("arena-grid");
+      container.innerHTML = "";
+
+      state.forEach(sys => {
+        const card = document.createElement("div");
+        const cType = sys.console.toLowerCase();
+        const cardClass = (cType === "ps5" || cType === "ps2") ? cType : "other";
+        const badgeClass = cType === "ps5" ? "badge-ps5" : (cType === "ps2" ? "badge-ps2" : "badge-other");
+
+        card.className = `station-card ${cardClass}`;
+
+        const halfHr = sys.baseHalfHour * sys.players;
+        const fullHr = halfHr * 2;
+        const sysSnacks = getSystemSnacksTotal(sys.id);
+
+        let pauseLabel = sys.isPaused ? "RESUME" : "PAUSE";
+        let pauseClass = sys.isPaused ? "btn-resume" : "btn-pause";
+
+        card.innerHTML = `
+          <div>
+            <div class="card-head">
+              <div class="sys-title">
+                <span>${sys.name}</span>
+                <span class="ps-icons">▲ ✖ ◼ ●</span>
+              </div>
+              <span class="console-badge ${badgeClass}">${sys.console}</span>
+            </div>
+
+            <div class="ctrl-row">
+              <span>SQUAD MODE:</span>
+              <div class="btn-toggle-grp">
+                <button class="btn-p-pill ${sys.players === 1 ? 'active' : ''}" onclick="togglePlayers(${sys.id}, 1)">1P</button>
+                <button class="btn-p-pill ${sys.players === 2 ? 'active' : ''}" onclick="togglePlayers(${sys.id}, 2)">2P</button>
+                <button class="btn-p-pill ${sys.players === 3 ? 'active' : ''}" onclick="togglePlayers(${sys.id}, 3)">3P</button>
+                <button class="btn-p-pill ${sys.players === 4 ? 'active' : ''}" onclick="togglePlayers(${sys.id}, 4)">4P</button>
+                <button class="btn-p-pill ${sys.players === 5 ? 'active' : ''}" onclick="togglePlayers(${sys.id}, 5)">5P</button>
+                <button class="btn-p-pill ${sys.players === 6 ? 'active' : ''}" onclick="togglePlayers(${sys.id}, 6)">6P</button>
+              </div>
+            </div>
+
+            <div class="rate-text">
+              Tariff: <strong>₹${halfHr} / 30m</strong> (₹${fullHr}/hr) [${sys.players}P]
+            </div>
+
+            <div class="ctrl-row">
+              <span>TARGET LIMIT:</span>
+              <select style="background:#0c1220; color:var(--ps5-cyan); border:1px solid #334155; padding:3px; font-weight:bold; border-radius:4px;" onchange="setTargetLimit(${sys.id}, this.value)">
+                <option value="30" ${sys.targetMins === 30 ? 'selected' : ''}>30 Minutes</option>
+                <option value="60" ${sys.targetMins === 60 ? 'selected' : ''}>1 Hour</option>
+                <option value="90" ${sys.targetMins === 90 ? 'selected' : ''}>1.5 Hours</option>
+                <option value="120" ${sys.targetMins === 120 ? 'selected' : ''}>2 Hours</option>
+                <option value="0" ${sys.targetMins === 0 ? 'selected' : ''}>No Limit</option>
+              </select>
+            </div>
+
+            <div class="ctrl-row">
+              <span>START TIME (12H):</span>
+              <div class="time-inputs">
+                <input type="number" id="in-h-${sys.id}" min="1" max="12" value="${sys.startH}" onchange="handleTimeChange(${sys.id})">
+                <span style="color:#64748b; font-weight:bold;">:</span>
+                <input type="number" id="in-m-${sys.id}" min="0" max="59" value="${String(sys.startM).padStart(2,'0')}" onchange="handleTimeChange(${sys.id})">
+                <select id="in-ampm-${sys.id}" onchange="handleTimeChange(${sys.id})">
+                  <option value="AM" ${sys.startAmpm === 'AM' ? 'selected' : ''}>AM</option>
+                  <option value="PM" ${sys.startAmpm === 'PM' ? 'selected' : ''}>PM</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="digital-pod">
+              <div class="pod-sub">LIVE CURRENT CLOCK (12H)</div>
+              <div class="clock-live" id="clock-${sys.id}">00:00:00 PM</div>
+            </div>
+
+            <div class="digital-pod">
+              <div class="pod-sub">PLAYED DURATION</div>
+              <div class="timer-played" id="timer-${sys.id}">00:00:00</div>
+            </div>
+
+            <div class="action-grid">
+              <button class="btn-act btn-start" onclick="startTimer(${sys.id})">START</button>
+              <button class="btn-act ${pauseClass}" id="pause-btn-${sys.id}" onclick="pauseResumeTimer(${sys.id})">${pauseLabel}</button>
+              <button class="btn-act btn-reset" onclick="resetTimer(${sys.id})">SAVE & RESET</button>
+            </div>
+          </div>
+
+          <div class="bill-dock">
+            <div class="bill-row-mini">
+              <span>Player Game Bill:</span>
+              <span id="game-bill-${sys.id}" style="color:#e2e8f0; font-weight:bold;">₹0.00</span>
+            </div>
+            <div class="bill-row-mini">
+              <span>Snacks Bill:</span>
+              <span id="snack-bill-${sys.id}" style="color:var(--neon-orange); font-weight:bold;">₹${sysSnacks.toFixed(2)}</span>
+            </div>
+            <div class="bill-meta">
+              <span>TOTAL BILL:</span>
+              <span class="bill-sum" id="bill-${sys.id}">₹${sysSnacks.toFixed(2)}</span>
+            </div>
+            <button class="btn-view-slip" onclick="openGameReceipt(${sys.id})">🧾 VIEW COMBINED BILL SLIP</button>
+          </div>
+        `;
+
+        container.appendChild(card);
+      });
+    }
+
+    function togglePlayers(sysId, count) {
+      state.find(s => s.id === sysId).players = count;
+      renderCards();
+    }
+
+    function setTargetLimit(sysId, mins) {
+      state.find(s => s.id === sysId).targetMins = parseInt(mins);
+    }
+
+    function handleTimeChange(sysId) {
+      const sys = state.find(s => s.id === sysId);
+      let h = parseInt(document.getElementById(`in-h-${sysId}`).value) || 1;
+      let m = parseInt(document.getElementById(`in-m-${sysId}`).value) || 0;
+      let ampm = document.getElementById(`in-ampm-${sysId}`).value;
+
+      if (h < 1) h = 1; if (h > 12) h = 12;
+      if (m < 0) m = 0; if (m > 59) m = 59;
+
+      sys.startH = h;
+      sys.startM = m;
+      sys.startAmpm = ampm;
+
+      if (sys.isRunning) {
+        setupStartTimeDate(sys);
+      }
+    }
+
+    function setupStartTimeDate(sys) {
+      const now = new Date();
+      let hour24 = sys.startH % 12;
+      if (sys.startAmpm === "PM") hour24 += 12;
+
+      sys.startTimeDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hour24, sys.startM, 0);
+      sys.pausedTotalSeconds = 0;
+      sys.pauseTimestamp = null;
+      sys.alarmTriggered = false;
+    }
+
+    function startTimer(sysId) {
+      const sys = state.find(s => s.id === sysId);
+      if (sys.isRunning && !sys.isPaused) return;
+
+      const now = new Date();
+      let h = now.getHours();
+      sys.startAmpm = h >= 12 ? "PM" : "AM";
+      sys.startH = h % 12 || 12;
+      sys.startM = now.getMinutes();
+
+      sys.isRunning = true;
+      sys.isPaused = false;
+      setupStartTimeDate(sys);
+      renderCards();
+    }
+
+    function pauseResumeTimer(sysId) {
+      const sys = state.find(s => s.id === sysId);
+      if (!sys.isRunning) {
+        alert("Please click START first!");
+        return;
+      }
+
+      if (!sys.isPaused) {
+        sys.isPaused = true;
+        sys.pauseTimestamp = new Date();
+      } else {
+        sys.isPaused = false;
+        sys.pausedTotalSeconds += Math.floor((new Date() - sys.pauseTimestamp) / 1000);
+        sys.pauseTimestamp = null;
+      }
+      renderCards();
+    }
+
+    function resetTimer(sysId) {
+      const sys = state.find(s => s.id === sysId);
+      const now = new Date();
+
+      let diffSecs = 0;
+      if (sys.isRunning && sys.startTimeDate) {
+        if (sys.isPaused) {
+          diffSecs = Math.floor((sys.pauseTimestamp - sys.startTimeDate) / 1000) - sys.pausedTotalSeconds;
+        } else {
+          diffSecs = Math.floor((now - sys.startTimeDate) / 1000) - sys.pausedTotalSeconds;
+        }
+      }
+      if (diffSecs < 0) diffSecs = 0;
+
+      const ratePerMinute = (sys.baseHalfHour * sys.players) / 30;
+      const gameBill = parseFloat(((diffSecs / 60) * ratePerMinute).toFixed(2));
+      const sysSnacks = snacksList.filter(item => item.sysId === sysId);
+      const snackBill = parseFloat(sysSnacks.reduce((sum, i) => sum + i.price, 0).toFixed(2));
+
+      if (diffSecs > 0 || snackBill > 0) {
+        const record = {
+          id: Date.now(),
+          dateKey: now.toISOString().split('T')[0],
+          monthKey: now.toISOString().slice(0, 7),
+          yearKey: String(now.getFullYear()),
+          dateTime: `${now.toLocaleDateString('en-IN')} ${format12(now)}`,
+          sysName: `${sys.name} (${sys.console})`,
+          players: diffSecs > 0 ? sys.players : 0,
+          durationMins: parseFloat((diffSecs / 60).toFixed(2)),
+          gameBill: gameBill,
+          snackBill: snackBill,
+          totalBill: parseFloat((gameBill + snackBill).toFixed(2))
+        };
+        historyList.unshift(record);
+        localStorage.setItem(LS_HISTORY, JSON.stringify(historyList));
+
+        snacksList = snacksList.filter(item => item.sysId !== sysId);
+        localStorage.setItem(LS_SNACKS, JSON.stringify(snacksList));
+      }
+
+      sys.isRunning = false;
+      sys.isPaused = false;
+      sys.startTimeDate = null;
+      sys.pausedTotalSeconds = 0;
+      sys.pauseTimestamp = null;
+      sys.alarmTriggered = false;
+
+      renderCards();
+      renderSnacksTable();
+      updateAnalyticsKPIs();
+    }
+
+    // --- 5. REVENUE HISTORY WITH FILTER, RESET & RECOVERY ---
+    function updateAnalyticsKPIs() {
+      let totalGameRev = 0;
+      let totalSnackRev = 0;
+      let totalMins = 0;
+      let totalPlayers = 0;
+
+      historyList.forEach(rec => {
+        totalGameRev += rec.gameBill;
+        totalSnackRev += rec.snackBill;
+        totalMins += rec.durationMins;
+        totalPlayers += rec.players;
+      });
+
+      const activeSnacksRev = snacksList.reduce((sum, s) => sum + s.price, 0);
+      const combinedSnackRev = totalSnackRev + activeSnacksRev;
+      const grandTotal = totalGameRev + combinedSnackRev;
+      const totalHours = (totalMins / 60).toFixed(2);
+
+      document.getElementById("kpi-game-rev").innerText = `₹${totalGameRev.toFixed(2)}`;
+      document.getElementById("kpi-snack-rev").innerText = `₹${combinedSnackRev.toFixed(2)}`;
+      document.getElementById("kpi-hours").innerText = `${totalHours} hrs`;
+      document.getElementById("kpi-players").innerText = totalPlayers;
+      document.getElementById("kpi-grand-total").innerText = `₹${grandTotal.toFixed(2)}`;
+    }
+
+    function openHistoryModal() {
+      const today = new Date().toISOString().split('T')[0];
+      const thisMonth = today.slice(0, 7);
+      document.getElementById("hist-filter-date").value = today;
+      document.getElementById("hist-filter-month").value = thisMonth;
+      document.getElementById("hist-filter-year").value = new Date().getFullYear();
+      document.getElementById("btn-open-trash").innerText = `♻️ RECOVERY BIN (${trashList.length})`;
+
+      renderHistoryTable();
+      document.getElementById("history-modal").style.display = "flex";
+    }
+
+    function renderHistoryTable() {
+      const filterType = document.getElementById("hist-filter-type").value;
+      const dateVal = document.getElementById("hist-filter-date").value;
+      const monthVal = document.getElementById("hist-filter-month").value;
+      const yearVal = document.getElementById("hist-filter-year").value;
+
+      document.getElementById("filter-date-container").style.display = (filterType === 'day') ? 'block' : 'none';
+      document.getElementById("filter-month-container").style.display = (filterType === 'month') ? 'block' : 'none';
+      document.getElementById("filter-year-container").style.display = (filterType === 'year') ? 'block' : 'none';
+
+      let filtered = historyList.filter(rec => {
+        if (filterType === 'day' && dateVal) return rec.dateKey === dateVal;
+        if (filterType === 'month' && monthVal) return rec.monthKey === monthVal;
+        if (filterType === 'year' && yearVal) return rec.yearKey === String(yearVal);
+        return true;
+      });
+
+      let fGame = 0, fSnack = 0, fMins = 0, fPlayers = 0;
+      filtered.forEach(rec => {
+        fGame += rec.gameBill;
+        fSnack += rec.snackBill;
+        fMins += rec.durationMins;
+        fPlayers += rec.players;
+      });
+
+      document.getElementById("hist-game-rev").innerText = `₹${fGame.toFixed(2)}`;
+      document.getElementById("hist-snack-rev").innerText = `₹${fSnack.toFixed(2)}`;
+      document.getElementById("hist-hours").innerText = `${(fMins/60).toFixed(2)} hrs`;
+      document.getElementById("hist-players").innerText = fPlayers;
+      document.getElementById("hist-grand-total").innerText = `₹${(fGame + fSnack).toFixed(2)}`;
+
+      const tbody = document.getElementById("history-table-body");
+      tbody.innerHTML = "";
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; color:#64748b; padding:16px;">No history records found for the selected filter.</td></tr>`;
+        return;
+      }
+
+      filtered.forEach(rec => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td style="font-size:11px; color:#94a3b8;">${rec.dateTime}</td>
+          <td><strong>${rec.sysName}</strong></td>
+          <td>${rec.players}P</td>
+          <td>${rec.durationMins} mins</td>
+          <td style="color:var(--ps5-cyan);">₹${rec.gameBill.toFixed(2)}</td>
+          <td style="color:var(--neon-orange);">₹${rec.snackBill.toFixed(2)}</td>
+          <td style="color:var(--neon-green); font-weight:800;">₹${rec.totalBill.toFixed(2)}</td>
+          <td style="text-align:right;">
+            <button class="btn-row-edit" onclick="openEditHistory(${rec.id})">Edit</button>
+            <button class="btn-row-del" onclick="deleteHistoryRecord(${rec.id})">Delete</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function resetAllHistory() {
+      if (historyList.length === 0) {
+        alert("History is already empty!");
+        return;
+      }
+      if (!confirm("Are you sure you want to reset all history? Records will be moved to Recovery Trash.")) return;
+      trashList.push(...historyList);
+      historyList = [];
+      localStorage.setItem(LS_HISTORY, JSON.stringify(historyList));
+      localStorage.setItem(LS_TRASH, JSON.stringify(trashList));
+      document.getElementById("btn-open-trash").innerText = `♻️ RECOVERY BIN (${trashList.length})`;
+      renderHistoryTable();
+      updateAnalyticsKPIs();
+      alert("All history moved to Recovery Trash successfully!");
+    }
+
+    function openTrashBinModal() {
+      renderTrashTable();
+      document.getElementById("trash-modal").style.display = "flex";
+    }
+
+    function renderTrashTable() {
+      const tbody = document.getElementById("trash-table-body");
+      tbody.innerHTML = "";
+
+      if (trashList.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#64748b; padding:16px;">Recovery Trash is empty.</td></tr>`;
+        return;
+      }
+
+      trashList.forEach(rec => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td style="font-size:11px; color:#94a3b8;">${rec.dateTime}</td>
+          <td><strong>${rec.sysName}</strong></td>
+          <td>${rec.players}P</td>
+          <td style="color:var(--neon-green);">₹${rec.totalBill.toFixed(2)}</td>
+          <td style="text-align:right;">
+            <button class="btn-row-edit" onclick="restoreTrashRecord(${rec.id})">Restore</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function restoreTrashRecord(id) {
+      const rec = trashList.find(r => r.id === id);
+      if (!rec) return;
+      trashList = trashList.filter(r => r.id !== id);
+      historyList.unshift(rec);
+      localStorage.setItem(LS_HISTORY, JSON.stringify(historyList));
+      localStorage.setItem(LS_TRASH, JSON.stringify(trashList));
+      document.getElementById("btn-open-trash").innerText = `♻️ RECOVERY BIN (${trashList.length})`;
+      renderTrashTable();
+      renderHistoryTable();
+      updateAnalyticsKPIs();
+    }
+
+    function openEditHistory(id) {
+      const rec = historyList.find(r => r.id === id);
+      if (!rec) return;
+      document.getElementById("edit-hist-id").value = rec.id;
+      document.getElementById("edit-hist-sys").value = rec.sysName;
+      document.getElementById("edit-hist-players").value = rec.players;
+      document.getElementById("edit-hist-mins").value = rec.durationMins;
+      document.getElementById("edit-hist-gamebill").value = rec.gameBill;
+      document.getElementById("edit-hist-snackbill").value = rec.snackBill;
+      document.getElementById("edit-history-box").style.display = "block";
+    }
+
+    function saveEditedHistory() {
+      const id = parseInt(document.getElementById("edit-hist-id").value);
+      const idx = historyList.findIndex(r => r.id === id);
+      if (idx === -1) return;
+
+      const gameBill = parseFloat(document.getElementById("edit-hist-gamebill").value) || 0;
+      const snackBill = parseFloat(document.getElementById("edit-hist-snackbill").value) || 0;
+
+      historyList[idx].sysName = document.getElementById("edit-hist-sys").value.trim();
+      historyList[idx].players = parseInt(document.getElementById("edit-hist-players").value) || 0;
+      historyList[idx].durationMins = parseFloat(document.getElementById("edit-hist-mins").value) || 0;
+      historyList[idx].gameBill = gameBill;
+      historyList[idx].snackBill = snackBill;
+      historyList[idx].totalBill = parseFloat((gameBill + snackBill).toFixed(2));
+
+      localStorage.setItem(LS_HISTORY, JSON.stringify(historyList));
+      document.getElementById("edit-history-box").style.display = "none";
+      renderHistoryTable();
+      updateAnalyticsKPIs();
+    }
+
+    function deleteHistoryRecord(id) {
+      if (!confirm("Move this record to trash?")) return;
+      const rec = historyList.find(r => r.id === id);
+      if (rec) trashList.push(rec);
+      historyList = historyList.filter(r => r.id !== id);
+      localStorage.setItem(LS_HISTORY, JSON.stringify(historyList));
+      localStorage.setItem(LS_TRASH, JSON.stringify(trashList));
+      document.getElementById("btn-open-trash").innerText = `♻️ RECOVERY BIN (${trashList.length})`;
+      renderHistoryTable();
+      updateAnalyticsKPIs();
+    }
+
+    // --- 6. REGISTER BOOKING WITH AUTO HOURS CALCULATION ---
+    function renderBookingSystemDropdown() {
+      const select = document.getElementById("book-system-select");
+      select.innerHTML = "";
+      systemConfigs.forEach(sys => {
+        const opt = document.createElement("option");
+        opt.value = `${sys.name} (${sys.console})`;
+        opt.innerText = `${sys.name} (${sys.console})`;
+        select.appendChild(opt);
+      });
+    }
+
+    function calculateBookingDuration() {
+      const startVal = document.getElementById("book-start-time").value;
+      const endVal = document.getElementById("book-end-time").value;
+      const badge = document.getElementById("book-calc-duration");
+
+      if (!startVal || !endVal) {
+        badge.innerText = "⏱️ Duration: 0 hrs 0 mins";
+        return { text: "0 hrs 0 mins", totalHours: 0 };
+      }
+
+      const [sh, sm] = startVal.split(":").map(Number);
+      const [eh, em] = endVal.split(":").map(Number);
+
+      let startMins = sh * 60 + sm;
+      let endMins = eh * 60 + em;
+
+      if (endMins < startMins) {
+        endMins += 24 * 60;
+      }
+
+      const diffMins = endMins - startMins;
+      const hrs = Math.floor(diffMins / 60);
+      const mins = diffMins % 60;
+      const decimalHrs = (diffMins / 60).toFixed(2);
+
+      const displayStr = `${hrs} hr${hrs !== 1 ? 's' : ''} ${mins} min${mins !== 1 ? 's' : ''} (${decimalHrs} hrs)`;
+      badge.innerText = `⏱️ Duration: ${displayStr}`;
+      return { text: displayStr, totalHours: decimalHrs };
+    }
+
+    function openBookingModal() {
+      renderBookingTable();
+      document.getElementById("booking-modal").style.display = "flex";
+    }
+
+    function saveBookingEntry() {
+      const name = document.getElementById("book-player-name").value.trim();
+      const mobile = document.getElementById("book-mobile").value.trim();
+      const sysName = document.getElementById("book-system-select").value;
+      const startTime = document.getElementById("book-start-time").value;
+      const endTime = document.getElementById("book-end-time").value;
+      const amount = parseFloat(document.getElementById("book-amount").value);
+
+      if (!name || !mobile || !startTime || !endTime || isNaN(amount) || amount <= 0) {
+        alert("Please fill Player Name, Mobile Number, Start Time, End Time, and Amount!");
+        return;
+      }
+
+      const durationObj = calculateBookingDuration();
+      const formattedSlot = `${formatTime24To12(startTime)} - ${formatTime24To12(endTime)}`;
+
+      const now = new Date();
+      const booking = {
+        id: Date.now(),
+        date: now.toLocaleDateString('en-IN'),
+        name: name,
+        mobile: mobile,
+        system: sysName,
+        timeSlot: formattedSlot,
+        durationText: durationObj.text,
+        amount: amount
+      };
+
+      bookingList.unshift(booking);
+      localStorage.setItem(LS_BOOKINGS, JSON.stringify(bookingList));
+
+      document.getElementById("book-player-name").value = "";
+      document.getElementById("book-mobile").value = "";
+      document.getElementById("book-start-time").value = "";
+      document.getElementById("book-end-time").value = "";
+      document.getElementById("book-amount").value = "";
+      document.getElementById("book-calc-duration").innerText = "⏱️ Duration: 0 hrs 0 mins";
+
+      renderBookingTable();
+      alert("Booking registered successfully!");
+    }
+
+    function renderBookingTable() {
+      const tbody = document.getElementById("booking-table-body");
+      tbody.innerHTML = "";
+
+      if (bookingList.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; color:#64748b; padding:16px;">No bookings recorded yet.</td></tr>`;
+        return;
+      }
+
+      bookingList.forEach(b => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td style="font-size:11px; color:#94a3b8;">${b.date}</td>
+          <td><strong>${b.name}</strong></td>
+          <td>${b.mobile}</td>
+          <td><span class="sys-tag">${b.system}</span></td>
+          <td style="color:var(--ps5-cyan); font-weight:bold;">${b.timeSlot}</td>
+          <td style="color:var(--neon-yellow); font-weight:bold;">${b.durationText || '--'}</td>
+          <td style="color:var(--neon-green); font-weight:800;">₹${b.amount.toFixed(2)}</td>
+          <td style="text-align:right;">
+            <button class="btn-row-del" onclick="deleteBooking(${b.id})">Delete</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function deleteBooking(id) {
+      if (!confirm("Delete this booking entry?")) return;
+      bookingList = bookingList.filter(b => b.id !== id);
+      localStorage.setItem(LS_BOOKINGS, JSON.stringify(bookingList));
+      renderBookingTable();
+    }
+
+    // --- 7. SNACKS MANAGEMENT ---
+    function renderSnackSystemDropdown() {
+      const select = document.getElementById("snack-target-sys");
+      select.innerHTML = "";
+      systemConfigs.forEach(sys => {
+        const opt = document.createElement("option");
+        opt.value = sys.id;
+        opt.innerText = `${sys.name} (${sys.console})`;
+        select.appendChild(opt);
+      });
+    }
+
+    function addNewSnack() {
+      const sysId = parseInt(document.getElementById("snack-target-sys").value);
+      const nameInput = document.getElementById("snack-name");
+      const priceInput = document.getElementById("snack-price");
+
+      const name = nameInput.value.trim();
+      const price = parseFloat(priceInput.value);
+
+      if (!name || isNaN(price) || price <= 0) {
+        alert("Please enter a valid item name and price!");
+        return;
+      }
+
+      const now = new Date();
+      snacksList.push({
+        id: Date.now(),
+        sysId: sysId,
+        name: name,
+        price: price,
+        time: format12(now)
+      });
+
+      localStorage.setItem(LS_SNACKS, JSON.stringify(snacksList));
+      nameInput.value = "";
+      priceInput.value = "";
+      renderSnacksTable();
+      renderCards();
+      updateAnalyticsKPIs();
+    }
+
+    function removeSnack(id) {
+      snacksList = snacksList.filter(item => item.id !== id);
+      localStorage.setItem(LS_SNACKS, JSON.stringify(snacksList));
+      renderSnacksTable();
+      renderCards();
+      updateAnalyticsKPIs();
+    }
+
+    function renderSnacksTable() {
+      const tbody = document.getElementById("snacks-table-body");
+      tbody.innerHTML = "";
+
+      let total = 0;
+      if (snacksList.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: #64748b; padding: 16px;">No active snacks or drinks ordered yet.</td></tr>`;
+      } else {
+        const sorted = [...snacksList].sort((a,b) => b.id - a.id);
+        sorted.forEach(item => {
+          total += item.price;
+          const sysObj = systemConfigs.find(s => s.id === item.sysId);
+          const sysLabel = sysObj ? sysObj.name : `${item.sysId} System`;
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td><span class="sys-tag">${sysLabel}</span></td>
+            <td><strong>${item.name}</strong></td>
+            <td style="color:var(--neon-green); font-family:'Share Tech Mono', monospace; font-size:14px;">₹${item.price.toFixed(2)}</td>
+            <td style="color:#94a3b8; font-size:12px;">${item.time}</td>
+            <td style="text-align: right;">
+              <button class="btn-row-del" onclick="removeSnack(${item.id})">Delete</button>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+
+      document.getElementById("snacks-overall-total").innerText = `₹${total.toFixed(2)}`;
+    }
+
+    // --- 8. RECEIPTS ---
+    function openGameReceipt(sysId) {
+      const sys = state.find(s => s.id === sysId);
+      const modal = document.getElementById("receipt-modal");
+      const now = new Date();
+
+      let diffSecs = 0;
+      if (sys.isRunning && sys.startTimeDate) {
+        if (sys.isPaused) {
+          diffSecs = Math.floor((sys.pauseTimestamp - sys.startTimeDate) / 1000) - sys.pausedTotalSeconds;
+        } else {
+          diffSecs = Math.floor((now - sys.startTimeDate) / 1000) - sys.pausedTotalSeconds;
+        }
+      }
+      if (diffSecs < 0) diffSecs = 0;
+
+      const durH = Math.floor(diffSecs / 3600);
+      const durM = Math.floor((diffSecs % 3600) / 60);
+      const durS = diffSecs % 60;
+      const durStr = `${durH}h ${durM}m ${durS}s`;
+
+      const ratePerMinute = (sys.baseHalfHour * sys.players) / 30;
+      const gameBill = parseFloat(((diffSecs / 60) * ratePerMinute).toFixed(2));
+      const startDisplay = `${String(sys.startH).padStart(2,'0')}:${String(sys.startM).padStart(2,'0')} ${sys.startAmpm}`;
+
+      const sysSnacks = snacksList.filter(item => item.sysId === sysId);
+      const snacksTotal = parseFloat(sysSnacks.reduce((sum, i) => sum + i.price, 0).toFixed(2));
+      const grandTotal = (gameBill + snacksTotal).toFixed(2);
+
+      document.getElementById("receipt-shop-title").innerText = siteSettings.title;
+      document.getElementById("receipt-category").innerText = "COMBINED SYSTEM & SNACKS BILL";
+      document.getElementById("receipt-target-name").innerText = `${sys.name} (${sys.console})`;
+      document.getElementById("receipt-time-stamp").innerText = format12(now);
+
+      let snacksBreakdownHTML = "";
+      if (sysSnacks.length > 0) {
+        snacksBreakdownHTML += `<div class="paper-line"></div><div style="font-size:11px; font-weight:bold; margin-bottom:4px;">SNACKS ORDERED:</div>`;
+        sysSnacks.forEach(s => {
+          snacksBreakdownHTML += `<div class="paper-row"><span>- ${s.name}</span><span>₹${s.price.toFixed(2)}</span></div>`;
+        });
+      }
+
+      document.getElementById("receipt-details").innerHTML = `
+        <div class="paper-row"><span>Console Type:</span><strong>${sys.console}</strong></div>
+        <div class="paper-row"><span>Squad Mode:</span><strong>${sys.players} Player${sys.players > 1 ? 's' : ''} (${sys.players}P)</strong></div>
+        <div class="paper-row"><span>Tariff Applied:</span><span>₹${sys.baseHalfHour * sys.players}/30m</span></div>
+        <div class="paper-row"><span>Start Time:</span><span>${startDisplay}</span></div>
+        <div class="paper-row"><span>Duration Played:</span><span>${durStr}</span></div>
+        ${snacksBreakdownHTML}
+        <div class="paper-line"></div>
+        <div class="paper-row"><strong>Player Bill:</strong><strong>₹${gameBill.toFixed(2)}</strong></div>
+        <div class="paper-row"><strong>Snacks Bill:</strong><strong>₹${snacksTotal.toFixed(2)}</strong></div>
+      `;
+
+      document.getElementById("receipt-total-sum").innerText = `₹${grandTotal}`;
+      modal.style.display = "flex";
+    }
+
+    function openAllSnacksSlip() {
+      const modal = document.getElementById("receipt-modal");
+      const now = new Date();
+
+      document.getElementById("receipt-shop-title").innerText = siteSettings.title;
+      document.getElementById("receipt-category").innerText = "ALL ACTIVE SNACKS BILL";
+      document.getElementById("receipt-target-name").innerText = "All Active Orders";
+      document.getElementById("receipt-time-stamp").innerText = format12(now);
+
+      const container = document.getElementById("receipt-details");
+      container.innerHTML = "";
+
+      let total = 0;
+      if (snacksList.length === 0) {
+        container.innerHTML = `<div style="text-align:center; padding:10px; color:#666;">No snacks ordered yet.</div>`;
+      } else {
+        snacksList.forEach((item, idx) => {
+          total += item.price;
+          const sysObj = systemConfigs.find(s => s.id === item.sysId);
+          const sysLabel = sysObj ? sysObj.name : `${item.sysId} Sys`;
+          const row = document.createElement("div");
+          row.className = "paper-row";
+          row.innerHTML = `<span>${idx+1}. ${item.name} (${sysLabel})</span><span>₹${item.price.toFixed(2)}</span>`;
+          container.appendChild(row);
+        });
+      }
+
+      document.getElementById("receipt-total-sum").innerText = `₹${total.toFixed(2)}`;
+      modal.style.display = "flex";
+    }
+
+    function closeReceipt() {
+      document.getElementById("receipt-modal").style.display = "none";
+    }
+
+    // --- 9. ALARM & TICK LOOP ---
+    function playBeepSound() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(850, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(400, audioCtx.currentTime + 0.35);
+      gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.35);
+    }
+
+    function triggerAlarm(name) {
+      document.getElementById("alert-msg").innerText = `${name} REACHED TARGET LIMIT!`;
+      document.getElementById("alarm-overlay").style.display = "flex";
+      if (!alarmInterval) {
+        alarmInterval = setInterval(playBeepSound, 500);
+      }
+    }
+
+    function dismissAlarm() {
+      document.getElementById("alarm-overlay").style.display = "none";
+      if (alarmInterval) {
+        clearInterval(alarmInterval);
+        alarmInterval = null;
+      }
+    }
+
+    function tick() {
+      const now = new Date();
+      const timeStr = format12(now);
+
+      state.forEach(sys => {
+        const clk = document.getElementById(`clock-${sys.id}`);
+        const tmr = document.getElementById(`timer-${sys.id}`);
+        const gameBilEl = document.getElementById(`game-bill-${sys.id}`);
+        const snackBilEl = document.getElementById(`snack-bill-${sys.id}`);
+        const totalBilEl = document.getElementById(`bill-${sys.id}`);
+
+        if (clk) clk.innerText = timeStr;
+
+        const sysSnacks = getSystemSnacksTotal(sys.id);
+        let gameCost = 0;
+
+        if (sys.isRunning && sys.startTimeDate) {
+          let diffSecs = 0;
+          if (sys.isPaused) {
+            diffSecs = Math.floor((sys.pauseTimestamp - sys.startTimeDate) / 1000) - sys.pausedTotalSeconds;
+          } else {
+            diffSecs = Math.floor((now - sys.startTimeDate) / 1000) - sys.pausedTotalSeconds;
+          }
+          if (diffSecs < 0) diffSecs = 0;
+
+          const hh = String(Math.floor(diffSecs / 3600)).padStart(2, '0');
+          const mm = String(Math.floor((diffSecs % 3600) / 60)).padStart(2, '0');
+          const ss = String(diffSecs % 60).padStart(2, '0');
+          if (tmr) tmr.innerText = `${hh}:${mm}:${ss}`;
+
+          const ratePerMinute = (sys.baseHalfHour * sys.players) / 30;
+          gameCost = (diffSecs / 60) * ratePerMinute;
+
+          if (sys.targetMins > 0 && !sys.alarmTriggered && diffSecs >= (sys.targetMins * 60)) {
+            sys.alarmTriggered = true;
+            triggerAlarm(sys.name);
+          }
+        }
+
+        if (gameBilEl) gameBilEl.innerText = `₹${gameCost.toFixed(2)}`;
+        if (snackBilEl) snackBilEl.innerText = `₹${sysSnacks.toFixed(2)}`;
+        if (totalBilEl) totalBilEl.innerText = `₹${(gameCost + sysSnacks).toFixed(2)}`;
+      });
+    }
+
+    initAuth();
+    setInterval(tick, 1000);
+    tick();
+  </script>
+</body>
+</html>
