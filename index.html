@@ -850,11 +850,11 @@
   <!-- ADMIN LOGIN / SIGN UP SCREEN WITH TOGGLE -->
   <div id="auth-screen">
     <div class="auth-card">
-      <h1 id="auth-site-name">SP GAME CITY</h1>
+      <h1 id="auth-site-name">GAME CENTER</h1>
       <p id="auth-subtitle">ADMIN SECURITY PORTAL</p>
       
       <div class="auth-input-group">
-        <input type="text" id="auth-user" class="auth-input" placeholder="Admin Username">
+        <input type="email" id="auth-user" class="auth-input" placeholder="Admin Email Address" autocomplete="username">
       </div>
       <div class="auth-input-group">
         <input type="password" id="auth-pass" class="auth-input" placeholder="Admin Password">
@@ -866,10 +866,9 @@
       </div>
 
       <button class="btn-auth" id="auth-submit-btn" onclick="handleAuthSubmit()">LOGIN TO ARENA</button>
+      <p style="margin-top:12px;">Secure Cloud Login</p>
 
-      <div>
-        <span class="auth-switch-link" id="auth-switch-btn" onclick="toggleAuthMode()">New Admin? Click here to Sign Up</span>
-      </div>
+      <div><span class="auth-switch-link" id="auth-switch-btn" onclick="toggleAuthMode()">New admin? Create account</span></div>
     </div>
   </div>
 
@@ -1193,11 +1192,7 @@
       <label style="font-size:11px; color:#94a3b8; font-weight:800; margin-top:8px; display:block;">ADMIN USERNAME</label>
       <input type="text" id="prof-admin-user" class="auth-input" style="margin-top:4px;" placeholder="Admin Username">
 
-      <label style="font-size:11px; color:#94a3b8; font-weight:800; margin-top:8px; display:block;">NEW PASSWORD (Leave blank to keep current)</label>
-      <div class="auth-input-group" style="margin-top:4px; margin-bottom:0;">
-        <input type="password" id="prof-admin-pass" class="auth-input" placeholder="New Admin Password">
-        <button type="button" class="toggle-pass-btn" onclick="togglePasswordVisibility('prof-admin-pass', this)">👁️</button>
-      </div>
+      <p style="font-size:11px;color:#94a3b8;margin-top:8px;">Admin password is securely managed by Supabase Authentication.</p>
 
       <button class="btn-auth" style="margin-top:16px;" onclick="saveProfileSettings()">SAVE PROFILE & LOGO</button>
     </div>
@@ -1244,7 +1239,69 @@
     </div>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
+    const SUPABASE_URL = "https://lelnmnelvvyxfkfaznkc.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_bgZXw9wJF5Weo7kGRgqDQA_oI2ubOMS";
+    const ADMIN_EMAIL = "prakashpraka9940@gmail.com";
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    let cloudReady = false;
+    let cloudSaveTimer = null;
+    const CLOUD_KEYS = ["sp_arena_site_v3", "sp_arena_systems_v3", "sp_arena_history_v3", "sp_arena_trash_v3", "sp_arena_bookings_v3", "sp_arena_snacks_v3"];
+
+    function collectLocalData() {
+      const data = {};
+      CLOUD_KEYS.forEach(key => {
+        const raw = localStorage.getItem(key);
+        if (raw !== null) { try { data[key] = JSON.parse(raw); } catch (_) { data[key] = raw; } }
+      });
+      return data;
+    }
+
+    function applyCloudData(data) {
+      if (!data || typeof data !== "object") return;
+      CLOUD_KEYS.forEach(key => {
+        if (Object.prototype.hasOwnProperty.call(data, key)) localStorage.setItem(key, JSON.stringify(data[key]));
+      });
+      siteSettings = JSON.parse(localStorage.getItem(LS_SITE)) || siteSettings;
+      systemConfigs = JSON.parse(localStorage.getItem(LS_SYSTEMS)) || defaultSystems;
+      historyList = JSON.parse(localStorage.getItem(LS_HISTORY)) || [];
+      trashList = JSON.parse(localStorage.getItem(LS_TRASH)) || [];
+      bookingList = JSON.parse(localStorage.getItem(LS_BOOKINGS)) || [];
+      snacksList = JSON.parse(localStorage.getItem(LS_SNACKS)) || [];
+      applySiteBranding();
+    }
+
+    async function saveCloudData() {
+      if (!cloudReady) return;
+      const { data: { user }, error: userError } = await supabaseClient.auth.getUser();
+      if (userError || !user) return;
+      const { error } = await supabaseClient.from("sp_gamecenter_data").upsert({ id: user.id, data: collectLocalData(), updated_at: new Date().toISOString() });
+      if (error) console.error("Cloud save failed:", error.message);
+    }
+
+    function scheduleCloudSave() {
+      if (!cloudReady) return;
+      clearTimeout(cloudSaveTimer);
+      cloudSaveTimer = setTimeout(saveCloudData, 500);
+    }
+
+    async function loadOrMigrateCloudData() {
+      const { data: { user } } = await supabaseClient.auth.getUser();
+      if (!user) throw new Error("Admin session not found");
+      const { data, error } = await supabaseClient.from("sp_gamecenter_data").select("data").eq("id", user.id).maybeSingle();
+      if (error) throw error;
+      if (data && data.data && Object.keys(data.data).length) {
+        applyCloudData(data.data);
+      } else {
+        // First login on the original PC: migrate its existing browser data once.
+        const localData = collectLocalData();
+        const { error: saveError } = await supabaseClient.from("sp_gamecenter_data").upsert({ id: user.id, data: localData, updated_at: new Date().toISOString() });
+        if (saveError) throw saveError;
+      }
+      cloudReady = true;
+    }
+
     const LS_ADMIN = "sp_arena_admin_v3";
     const LS_SITE = "sp_arena_site_v3";
     const LS_SYSTEMS = "sp_arena_systems_v3";
@@ -1277,92 +1334,89 @@
     let state = [];
     let isSignupMode = false;
 
-    // --- 1. AUTHENTICATION & SIGN UP TOGGLE ---
-    function initAuth() {
-      applySiteBranding();
-      const adminData = JSON.parse(localStorage.getItem(LS_ADMIN));
-      const isLoggedIn = sessionStorage.getItem("sp_admin_logged") === "true";
+    // --- 1. SUPABASE AUTHENTICATION ---
+    let currentAdminEmail = "";
 
-      if (!adminData) {
-        // Force signup if no admin exists
-        isSignupMode = true;
-        updateAuthUI();
-      } else if (isLoggedIn) {
-        unlockApp(adminData.username);
-      } else {
-        isSignupMode = false;
-        updateAuthUI();
+    async function initAuth() {
+      applySiteBranding();
+      const { data: { session }, error } = await supabaseClient.auth.getSession();
+      if (error) throw error;
+      if (session) {
+        try {
+          await loadOrMigrateCloudData();
+          const metaName = session.user.user_metadata?.username;
+          const displayName = metaName || "ADMIN";
+          currentAdminEmail = session.user.email || "";
+          unlockApp(displayName);
+          return;
+        } catch (err) {
+          console.error(err);
+          alert("Cloud data load failed: " + (err.message || "Unknown error"));
+          await supabaseClient.auth.signOut();
+        }
       }
+      isSignupMode = false;
+      updateAuthUI();
+      document.getElementById("auth-screen").style.display = "flex";
+      document.getElementById("main-app").style.display = "none";
     }
 
     function toggleAuthMode() {
       isSignupMode = !isSignupMode;
       updateAuthUI();
+      document.getElementById("auth-pass").value = "";
+      document.getElementById("auth-pass-confirm").value = "";
     }
 
     function updateAuthUI() {
-      const subtitle = document.getElementById("auth-subtitle");
-      const confirmGrp = document.getElementById("confirm-pass-group");
-      const submitBtn = document.getElementById("auth-submit-btn");
-      const switchBtn = document.getElementById("auth-switch-btn");
-
-      if (isSignupMode) {
-        subtitle.innerText = "CREATE NEW ADMIN ACCOUNT (SIGN UP)";
-        confirmGrp.style.display = "block";
-        submitBtn.innerText = "SIGN UP & ENTER";
-        switchBtn.innerText = "Already have an account? Click here to Login";
-      } else {
-        subtitle.innerText = "ADMIN LOGIN PORTAL";
-        confirmGrp.style.display = "none";
-        submitBtn.innerText = "LOGIN TO ARENA";
-        switchBtn.innerText = "New Admin? Click here to Sign Up";
-      }
+      document.getElementById("auth-subtitle").innerText = isSignupMode ? "CREATE ADMIN ACCOUNT" : "ADMIN LOGIN PORTAL";
+      document.getElementById("confirm-pass-group").style.display = isSignupMode ? "block" : "none";
+      document.getElementById("auth-submit-btn").innerText = isSignupMode ? "CREATE ACCOUNT" : "LOGIN TO ARENA";
+      document.getElementById("auth-switch-btn").innerText = isSignupMode ? "Already have an account? Login" : "New admin? Create account";
     }
 
     function togglePasswordVisibility(inputId, btnEl) {
       const input = document.getElementById(inputId);
-      if (input.type === "password") {
-        input.type = "text";
-        btnEl.innerText = "🙈";
-      } else {
-        input.type = "password";
-        btnEl.innerText = "👁️";
-      }
+      if (input.type === "password") { input.type = "text"; btnEl.innerText = "🙈"; }
+      else { input.type = "password"; btnEl.innerText = "👁️"; }
     }
 
-    function handleAuthSubmit() {
-      const user = document.getElementById("auth-user").value.trim();
-      const pass = document.getElementById("auth-pass").value.trim();
-      const confirmPass = document.getElementById("auth-pass-confirm").value.trim();
-      let adminData = JSON.parse(localStorage.getItem(LS_ADMIN));
-
-      if (!user || !pass) {
-        alert("Please enter both Username and Password!");
-        return;
-      }
-
-      if (isSignupMode) {
-        if (pass !== confirmPass) {
-          alert("Passwords do not match!");
-          return;
-        }
-        const newAdmin = { username: user, password: pass };
-        localStorage.setItem(LS_ADMIN, JSON.stringify(newAdmin));
-        sessionStorage.setItem("sp_admin_logged", "true");
-        unlockApp(user);
-      } else {
-        if (!adminData) {
-          alert("No admin account found. Please sign up first!");
-          isSignupMode = true;
-          updateAuthUI();
-          return;
-        }
-        if (user === adminData.username && pass === adminData.password) {
-          sessionStorage.setItem("sp_admin_logged", "true");
-          unlockApp(user);
+    async function handleAuthSubmit() {
+      const email = document.getElementById("auth-user").value.trim();
+      const pass = document.getElementById("auth-pass").value;
+      const confirmPass = document.getElementById("auth-pass-confirm").value;
+      if (!email || !pass) { alert("Please enter email and password!"); return; }
+      if (isSignupMode && pass !== confirmPass) { alert("Passwords do not match!"); return; }
+      const btn = document.getElementById("auth-submit-btn");
+      btn.disabled = true;
+      btn.innerText = isSignupMode ? "CREATING ACCOUNT..." : "CONNECTING...";
+      try {
+        if (isSignupMode) {
+          const { data, error } = await supabaseClient.auth.signUp({ email, password: pass });
+          if (error) throw error;
+          if (!data.session) {
+            alert("Account created. Please verify your email, then return here and login.");
+            isSignupMode = false;
+            updateAuthUI();
+            return;
+          }
         } else {
-          alert("Invalid Username or Password!");
+          const { error } = await supabaseClient.auth.signInWithPassword({ email, password: pass });
+          if (error) throw error;
         }
+        const { data: { user } } = await supabaseClient.auth.getUser();
+        if (!user) throw new Error("Login session was not created.");
+        currentAdminEmail = user.email || email;
+        await loadOrMigrateCloudData();
+        const displayName = user.user_metadata?.username || "ADMIN";
+        localStorage.setItem(LS_ADMIN, JSON.stringify({ username: displayName }));
+        unlockApp(displayName);
+      } catch (err) {
+        alert((isSignupMode ? "Sign up failed: " : "Login failed: ") + (err.message || "Please try again."));
+        if (isSignupMode) { /* keep signup screen visible */ }
+      } finally {
+        btn.disabled = false;
+        updateAuthUI();
       }
     }
 
@@ -1378,14 +1432,14 @@
       updateAnalyticsKPIs();
     }
 
-    function logoutAdmin() {
-      sessionStorage.removeItem("sp_admin_logged");
+    async function logoutAdmin() {
+      cloudReady = false;
+      await supabaseClient.auth.signOut();
       location.reload();
     }
 
     function applySiteBranding() {
       document.getElementById("html-doc-title").innerText = `${siteSettings.title} - ${siteSettings.tagline}`;
-      document.getElementById("auth-site-name").innerText = siteSettings.title;
       document.getElementById("display-brand-title").innerText = siteSettings.title;
       document.getElementById("display-brand-tagline").innerText = siteSettings.tagline;
       document.getElementById("receipt-shop-title").innerText = siteSettings.title;
@@ -1485,6 +1539,7 @@
       }
 
       localStorage.setItem(LS_SYSTEMS, JSON.stringify(systemConfigs));
+      scheduleCloudSave();
       document.getElementById("sys-form-name").value = "";
       document.getElementById("sys-form-rate").value = "";
 
@@ -1509,6 +1564,7 @@
       if (!confirm("Delete this system?")) return;
       systemConfigs = systemConfigs.filter(s => s.id !== id);
       localStorage.setItem(LS_SYSTEMS, JSON.stringify(systemConfigs));
+      scheduleCloudSave();
       syncStateWithConfigs();
       renderCards();
       renderSnackSystemDropdown();
@@ -1518,12 +1574,11 @@
 
     // --- 3. PROFILE & LOGO UPLOAD ---
     function openProfileModal() {
-      const adminData = JSON.parse(localStorage.getItem(LS_ADMIN)) || { username: "admin" };
+      const adminData = JSON.parse(localStorage.getItem(LS_ADMIN)) || { username: "ADMIN" };
       document.getElementById("prof-site-title").value = siteSettings.title;
       document.getElementById("prof-site-tagline").value = siteSettings.tagline;
       document.getElementById("prof-logo-url").value = siteSettings.logo;
       document.getElementById("prof-admin-user").value = adminData.username;
-      document.getElementById("prof-admin-pass").value = "";
       document.getElementById("profile-modal").style.display = "flex";
     }
 
@@ -1543,10 +1598,9 @@
       const newTag = document.getElementById("prof-site-tagline").value.trim();
       const newLogo = document.getElementById("prof-logo-url").value.trim();
       const newUser = document.getElementById("prof-admin-user").value.trim();
-      const newPass = document.getElementById("prof-admin-pass").value.trim();
 
-      if (!newTitle || !newUser) {
-        alert("Website Name and Admin Username cannot be empty!");
+      if (!newTitle) {
+        alert("Website Name cannot be empty!");
         return;
       }
 
@@ -1554,11 +1608,13 @@
       siteSettings.tagline = newTag || "Pro Gaming Lounge & Console Arena";
       siteSettings.logo = newLogo;
       localStorage.setItem(LS_SITE, JSON.stringify(siteSettings));
+      scheduleCloudSave();
 
       let adminData = JSON.parse(localStorage.getItem(LS_ADMIN)) || {};
       adminData.username = newUser;
-      if (newPass) adminData.password = newPass;
-      localStorage.setItem(LS_ADMIN, JSON.stringify(adminData));
+      // Supabase Auth owns the password; never store it in browser storage.
+      localStorage.setItem(LS_ADMIN, JSON.stringify({ username: newUser }));
+      scheduleCloudSave();
 
       document.getElementById("logged-admin-name").innerText = newUser.toUpperCase();
       applySiteBranding();
@@ -1809,9 +1865,11 @@
         };
         historyList.unshift(record);
         localStorage.setItem(LS_HISTORY, JSON.stringify(historyList));
+      scheduleCloudSave();
 
         snacksList = snacksList.filter(item => item.sysId !== sysId);
         localStorage.setItem(LS_SNACKS, JSON.stringify(snacksList));
+      scheduleCloudSave();
       }
 
       sys.isRunning = false;
@@ -1931,7 +1989,9 @@
       trashList.push(...historyList);
       historyList = [];
       localStorage.setItem(LS_HISTORY, JSON.stringify(historyList));
+      scheduleCloudSave();
       localStorage.setItem(LS_TRASH, JSON.stringify(trashList));
+      scheduleCloudSave();
       document.getElementById("btn-open-trash").innerText = `♻️ RECOVERY BIN (${trashList.length})`;
       renderHistoryTable();
       updateAnalyticsKPIs();
@@ -1973,7 +2033,9 @@
       trashList = trashList.filter(r => r.id !== id);
       historyList.unshift(rec);
       localStorage.setItem(LS_HISTORY, JSON.stringify(historyList));
+      scheduleCloudSave();
       localStorage.setItem(LS_TRASH, JSON.stringify(trashList));
+      scheduleCloudSave();
       document.getElementById("btn-open-trash").innerText = `♻️ RECOVERY BIN (${trashList.length})`;
       renderTrashTable();
       renderHistoryTable();
@@ -2008,6 +2070,7 @@
       historyList[idx].totalBill = parseFloat((gameBill + snackBill).toFixed(2));
 
       localStorage.setItem(LS_HISTORY, JSON.stringify(historyList));
+      scheduleCloudSave();
       document.getElementById("edit-history-box").style.display = "none";
       renderHistoryTable();
       updateAnalyticsKPIs();
@@ -2019,7 +2082,9 @@
       if (rec) trashList.push(rec);
       historyList = historyList.filter(r => r.id !== id);
       localStorage.setItem(LS_HISTORY, JSON.stringify(historyList));
+      scheduleCloudSave();
       localStorage.setItem(LS_TRASH, JSON.stringify(trashList));
+      scheduleCloudSave();
       document.getElementById("btn-open-trash").innerText = `♻️ RECOVERY BIN (${trashList.length})`;
       renderHistoryTable();
       updateAnalyticsKPIs();
@@ -2102,6 +2167,7 @@
 
       bookingList.unshift(booking);
       localStorage.setItem(LS_BOOKINGS, JSON.stringify(bookingList));
+      scheduleCloudSave();
 
       document.getElementById("book-player-name").value = "";
       document.getElementById("book-mobile").value = "";
@@ -2145,6 +2211,7 @@
       if (!confirm("Delete this booking entry?")) return;
       bookingList = bookingList.filter(b => b.id !== id);
       localStorage.setItem(LS_BOOKINGS, JSON.stringify(bookingList));
+      scheduleCloudSave();
       renderBookingTable();
     }
 
@@ -2183,6 +2250,7 @@
       });
 
       localStorage.setItem(LS_SNACKS, JSON.stringify(snacksList));
+      scheduleCloudSave();
       nameInput.value = "";
       priceInput.value = "";
       renderSnacksTable();
@@ -2193,6 +2261,7 @@
     function removeSnack(id) {
       snacksList = snacksList.filter(item => item.id !== id);
       localStorage.setItem(LS_SNACKS, JSON.stringify(snacksList));
+      scheduleCloudSave();
       renderSnacksTable();
       renderCards();
       updateAnalyticsKPIs();
@@ -2397,7 +2466,7 @@
       });
     }
 
-    initAuth();
+    initAuth().catch(err => { console.error(err); alert("App initialization failed: " + err.message); });
     setInterval(tick, 1000);
     tick();
   </script>
