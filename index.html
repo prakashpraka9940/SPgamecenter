@@ -1109,7 +1109,7 @@
         <button class="btn-close-modal" onclick="closeModal('booking-modal')">CLOSE</button>
       </div>
 
-      <!-- NEW: HANDWRITTEN NOTE IMAGE UPLOAD (GEMINI OCR) -->
+      <!-- HANDWRITTEN NOTE IMAGE UPLOAD (GEMINI OCR) -->
       <div class="ocr-upload-box">
         <div>
           <div style="font-size:13px; color:var(--ps5-cyan); font-weight:800;">📸 UPLOAD HANDWRITTEN NOTE IMAGE</div>
@@ -2167,16 +2167,10 @@
           reader.readAsDataURL(file);
         });
 
-        const promptText = `Extract all gaming center booking/register entries from this handwritten note image.
-Return ONLY a valid JSON array of objects with these exact keys (use reasonable defaults if missing):
-- "name": player name (string)
-- "mobile": mobile number (string, default "-")
-- "system": system name e.g. "1 SYSTEM (PS5)" (string)
-- "startTime": 24-hour HH:MM format if visible, else ""
-- "endTime": 24-hour HH:MM format if visible, else ""
-- "players": number of players (integer, default 1)
-- "amount": paid amount in INR (number, default 0)
-Do not include markdown code fences.`;
+        const promptText = `Extract all booking/register rows from this handwritten register image.
+Return ONLY a JSON array of objects with keys:
+name (string), mobile (string), system (string), startTime (string), endTime (string), players (number), amount (number).
+Keep strings short. Do not include extra commentary.`;
 
         const resp = await fetch(
           `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`,
@@ -2184,6 +2178,11 @@ Do not include markdown code fences.`;
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
+              generationConfig: {
+                temperature: 0.1,
+                maxOutputTokens: 8192,
+                response_mime_type: "application/json"
+              },
               contents: [{
                 parts: [
                   { text: promptText },
@@ -2199,10 +2198,19 @@ Do not include markdown code fences.`;
 
         let rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || "[]";
         rawText = rawText.replace(/```json|```/g, "").trim();
-        const entries = JSON.parse(rawText);
+
+        let entries = [];
+        try {
+          entries = JSON.parse(rawText);
+        } catch (_) {
+          const objectMatches = rawText.match(/\{[^{}]*\}/g) || [];
+          entries = objectMatches.map(objStr => {
+            try { return JSON.parse(objStr); } catch (e) { return null; }
+          }).filter(Boolean);
+        }
 
         if (!Array.isArray(entries) || entries.length === 0) {
-          throw new Error("No entries found in the image.");
+          throw new Error("Could not parse entries cleanly. Try cropping half the page and uploading.");
         }
 
         const now = new Date();
@@ -2212,29 +2220,22 @@ Do not include markdown code fences.`;
         entries.forEach((e, i) => {
           const amt = parseFloat(e.amount) || 0;
           totalAmount += amt;
+
           const slot = (e.startTime && e.endTime)
-            ? `${formatTime24To12(e.startTime)} - ${formatTime24To12(e.endTime)}`
+            ? `${e.startTime} - ${e.endTime}`
             : (e.startTime || "From Note");
 
-          let durationMins = 60;
-          let durationText = "From Note";
-          if (e.startTime && e.endTime) {
-            const [sh, sm] = e.startTime.split(":").map(Number);
-            const [eh, em] = e.endTime.split(":").map(Number);
-            let diff = (eh * 60 + em) - (sh * 60 + sm);
-            if (diff < 0) diff += 1440;
-            durationMins = diff;
-            durationText = `${Math.floor(diff/60)} hrs ${diff%60} mins`;
-          }
+          const playersCount = parseInt(e.players, 10) || 1;
+          const sysLabel = e.system ? String(e.system) : "Register Entry";
 
           bookingList.unshift({
             id: Date.now() + i,
             date: dateStr,
-            name: e.name || `Player ${i+1}`,
+            name: e.name || `Player ${i + 1}`,
             mobile: e.mobile || "-",
-            system: e.system || "1 SYSTEM (PS5)",
+            system: sysLabel,
             timeSlot: slot,
-            durationText: durationText,
+            durationText: `${playersCount}P`,
             amount: amt
           });
 
@@ -2244,9 +2245,9 @@ Do not include markdown code fences.`;
             monthKey: now.toISOString().slice(0, 7),
             yearKey: String(now.getFullYear()),
             dateTime: `${dateStr} ${format12(now)}`,
-            sysName: e.system || "Note Entry",
-            players: parseInt(e.players) || 1,
-            durationMins: durationMins,
+            sysName: sysLabel,
+            players: playersCount,
+            durationMins: 60,
             gameBill: amt,
             snackBill: 0,
             totalBill: amt
