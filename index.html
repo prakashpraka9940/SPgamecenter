@@ -2159,6 +2159,45 @@
       statusEl.style.color = "var(--neon-yellow)";
       statusEl.innerText = "⏳ Reading handwritten note with AI... please wait...";
 
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+      async function callGeminiWithRetry(payload) {
+        const models = [
+          "gemini-3.5-flash-lite",
+          "gemini-2.5-flash",
+          "gemini-2.5-flash-lite"
+        ];
+        let lastError = "Model busy";
+
+        for (const model of models) {
+          for (let attempt = 1; attempt <= 2; attempt++) {
+            statusEl.innerText = `⏳ Reading note (${model}, try ${attempt})...`;
+            const resp = await fetch(
+              `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
+              {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+              }
+            );
+            const data = await resp.json();
+            if (resp.ok) return data;
+
+            lastError = data.error?.message || `HTTP ${resp.status}`;
+            const isDemandError =
+              resp.status === 429 ||
+              resp.status === 503 ||
+              /high demand|overloaded|unavailable|quota|rate/i.test(lastError);
+
+            if (!isDemandError) {
+              throw new Error(lastError);
+            }
+            await sleep(attempt * 1500);
+          }
+        }
+        throw new Error(lastError);
+      }
+
       try {
         const base64Data = await new Promise((resolve, reject) => {
           const reader = new FileReader();
@@ -2172,29 +2211,21 @@ Return ONLY a JSON array of objects with keys:
 name (string), mobile (string), system (string), startTime (string), endTime (string), players (number), amount (number).
 Keep strings short. Do not include extra commentary.`;
 
-        const resp = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              generationConfig: {
-                temperature: 0.1,
-                maxOutputTokens: 8192,
-                response_mime_type: "application/json"
-              },
-              contents: [{
-                parts: [
-                  { text: promptText },
-                  { inline_data: { mime_type: file.type || "image/jpeg", data: base64Data } }
-                ]
-              }]
-            })
-          }
-        );
+        const payload = {
+          generationConfig: {
+            temperature: 0.1,
+            maxOutputTokens: 8192,
+            response_mime_type: "application/json"
+          },
+          contents: [{
+            parts: [
+              { text: promptText },
+              { inline_data: { mime_type: file.type || "image/jpeg", data: base64Data } }
+            ]
+          }]
+        };
 
-        const data = await resp.json();
-        if (!resp.ok) throw new Error(data.error?.message || "Gemini API error");
+        const data = await callGeminiWithRetry(payload);
 
         let rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || "[]";
         rawText = rawText.replace(/```json|```/g, "").trim();
@@ -2204,7 +2235,7 @@ Keep strings short. Do not include extra commentary.`;
           entries = JSON.parse(rawText);
         } catch (_) {
           const objectMatches = rawText.match(/\{[^{}]*\}/g) || [];
-          entries = objectMatches.map(objStr => {
+          entries = objectMatches.map((objStr) => {
             try { return JSON.parse(objStr); } catch (e) { return null; }
           }).filter(Boolean);
         }
@@ -2214,7 +2245,7 @@ Keep strings short. Do not include extra commentary.`;
         }
 
         const now = new Date();
-        const dateStr = now.toLocaleDateString('en-IN');
+        const dateStr = now.toLocaleDateString("en-IN");
         let totalAmount = 0;
 
         entries.forEach((e, i) => {
@@ -2241,7 +2272,7 @@ Keep strings short. Do not include extra commentary.`;
 
           historyList.unshift({
             id: Date.now() + 1000 + i,
-            dateKey: now.toISOString().split('T')[0],
+            dateKey: now.toISOString().split("T")[0],
             monthKey: now.toISOString().slice(0, 7),
             yearKey: String(now.getFullYear()),
             dateTime: `${dateStr} ${format12(now)}`,
