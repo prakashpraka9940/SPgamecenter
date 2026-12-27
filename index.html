@@ -843,6 +843,27 @@
     }
     .btn-receipt-print { background: #0284c7; color: #fff; }
     .btn-receipt-close { background: #475569; color: #fff; }
+
+    /* OCR UPLOAD BOX */
+    .ocr-upload-box {
+      background: #020408;
+      border: 1px dashed var(--ps5-cyan);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .ocr-status {
+      font-size: 12px;
+      color: var(--neon-yellow);
+      font-weight: 700;
+      width: 100%;
+      margin-top: 6px;
+    }
   </style>
 </head>
 <body>
@@ -1080,12 +1101,26 @@
     </div>
   </div>
 
-  <!-- MODAL 2: REGISTER BOOK (WITH START & END TIME + AUTO HOURS CALCULATOR) -->
+  <!-- MODAL 2: REGISTER BOOK (WITH START & END TIME + AUTO HOURS CALCULATOR + IMAGE UPLOAD OCR) -->
   <div class="admin-modal-backdrop" id="booking-modal">
     <div class="admin-modal-box">
       <div class="modal-header">
-        <h2>📋 REGISTER BOOKING (WALK-IN & ADVANCE ENTRY)</h2>
+        <h2>📋 REGISTER BOOKING (WALK-IN, ADVANCE & IMAGE UPLOAD)</h2>
         <button class="btn-close-modal" onclick="closeModal('booking-modal')">CLOSE</button>
+      </div>
+
+      <!-- NEW: HANDWRITTEN NOTE IMAGE UPLOAD (GEMINI OCR) -->
+      <div class="ocr-upload-box">
+        <div>
+          <div style="font-size:13px; color:var(--ps5-cyan); font-weight:800;">📸 UPLOAD HANDWRITTEN NOTE IMAGE</div>
+          <div style="font-size:11px; color:#94a3b8;">Upload photo of your handwritten register note — AI will extract entries & auto-update Booking + Revenue!</div>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <input type="file" id="ocr-image-input" accept="image/*" style="display:none;" onchange="handleOcrImageUpload(event)">
+          <button class="btn-auth" style="height:36px; width:auto; padding:0 16px; margin:0;" onclick="document.getElementById('ocr-image-input').click()">UPLOAD IMAGE</button>
+          <button class="nav-btn" style="height:36px;" onclick="setGeminiApiKey()">🔑 SET API KEY</button>
+        </div>
+        <div id="ocr-status" class="ocr-status" style="display:none;"></div>
       </div>
 
       <div style="background:#050811; padding:14px; border-radius:10px; border:1px solid var(--border-color); margin-bottom:16px;">
@@ -1294,7 +1329,6 @@
       if (data && data.data && Object.keys(data.data).length) {
         applyCloudData(data.data);
       } else {
-        // First login on the original PC: migrate its existing browser data once.
         const localData = collectLocalData();
         const { error: saveError } = await supabaseClient.from("sp_gamecenter_data").upsert({ id: user.id, data: localData, updated_at: new Date().toISOString() });
         if (saveError) throw saveError;
@@ -1309,6 +1343,7 @@
     const LS_TRASH = "sp_arena_trash_v3";
     const LS_BOOKINGS = "sp_arena_bookings_v3";
     const LS_SNACKS = "sp_arena_snacks_v3";
+    const LS_GEMINI_KEY = "sp_arena_gemini_api_key";
 
     const defaultSystems = [
       { id: 1, name: "1 SYSTEM", console: "PS5", baseHalfHour: 50 },
@@ -1413,7 +1448,6 @@
         unlockApp(displayName);
       } catch (err) {
         alert((isSignupMode ? "Sign up failed: " : "Login failed: ") + (err.message || "Please try again."));
-        if (isSignupMode) { /* keep signup screen visible */ }
       } finally {
         btn.disabled = false;
         updateAuthUI();
@@ -1610,9 +1644,6 @@
       localStorage.setItem(LS_SITE, JSON.stringify(siteSettings));
       scheduleCloudSave();
 
-      let adminData = JSON.parse(localStorage.getItem(LS_ADMIN)) || {};
-      adminData.username = newUser;
-      // Supabase Auth owns the password; never store it in browser storage.
       localStorage.setItem(LS_ADMIN, JSON.stringify({ username: newUser }));
       scheduleCloudSave();
 
@@ -1796,15 +1827,26 @@
       sys.alarmTriggered = false;
     }
 
+    // FIXED: Uses the user-entered START TIME instead of overwriting with current time
     function startTimer(sysId) {
       const sys = state.find(s => s.id === sysId);
       if (sys.isRunning && !sys.isPaused) return;
 
-      const now = new Date();
-      let h = now.getHours();
-      sys.startAmpm = h >= 12 ? "PM" : "AM";
-      sys.startH = h % 12 || 12;
-      sys.startM = now.getMinutes();
+      const hInput = document.getElementById(`in-h-${sysId}`);
+      const mInput = document.getElementById(`in-m-${sysId}`);
+      const ampmInput = document.getElementById(`in-ampm-${sysId}`);
+
+      if (hInput && mInput && ampmInput) {
+        let h = parseInt(hInput.value, 10);
+        let m = parseInt(mInput.value, 10);
+        if (!isNaN(h) && !isNaN(m)) {
+          if (h < 1) h = 1; if (h > 12) h = 12;
+          if (m < 0) m = 0; if (m > 59) m = 59;
+          sys.startH = h;
+          sys.startM = m;
+          sys.startAmpm = ampmInput.value;
+        }
+      }
 
       sys.isRunning = true;
       sys.isPaused = false;
@@ -1865,11 +1907,11 @@
         };
         historyList.unshift(record);
         localStorage.setItem(LS_HISTORY, JSON.stringify(historyList));
-      scheduleCloudSave();
+        scheduleCloudSave();
 
         snacksList = snacksList.filter(item => item.sysId !== sysId);
         localStorage.setItem(LS_SNACKS, JSON.stringify(snacksList));
-      scheduleCloudSave();
+        scheduleCloudSave();
       }
 
       sys.isRunning = false;
@@ -1989,7 +2031,6 @@
       trashList.push(...historyList);
       historyList = [];
       localStorage.setItem(LS_HISTORY, JSON.stringify(historyList));
-      scheduleCloudSave();
       localStorage.setItem(LS_TRASH, JSON.stringify(trashList));
       scheduleCloudSave();
       document.getElementById("btn-open-trash").innerText = `♻️ RECOVERY BIN (${trashList.length})`;
@@ -2033,7 +2074,6 @@
       trashList = trashList.filter(r => r.id !== id);
       historyList.unshift(rec);
       localStorage.setItem(LS_HISTORY, JSON.stringify(historyList));
-      scheduleCloudSave();
       localStorage.setItem(LS_TRASH, JSON.stringify(trashList));
       scheduleCloudSave();
       document.getElementById("btn-open-trash").innerText = `♻️ RECOVERY BIN (${trashList.length})`;
@@ -2082,7 +2122,6 @@
       if (rec) trashList.push(rec);
       historyList = historyList.filter(r => r.id !== id);
       localStorage.setItem(LS_HISTORY, JSON.stringify(historyList));
-      scheduleCloudSave();
       localStorage.setItem(LS_TRASH, JSON.stringify(trashList));
       scheduleCloudSave();
       document.getElementById("btn-open-trash").innerText = `♻️ RECOVERY BIN (${trashList.length})`;
@@ -2090,7 +2129,147 @@
       updateAnalyticsKPIs();
     }
 
-    // --- 6. REGISTER BOOKING WITH AUTO HOURS CALCULATION ---
+    // --- 6. REGISTER BOOKING WITH AUTO HOURS CALCULATION & OCR IMAGE UPLOAD ---
+    function setGeminiApiKey() {
+      const current = localStorage.getItem(LS_GEMINI_KEY) || "";
+      const key = prompt("Enter your free Gemini API Key (from aistudio.google.com):", current);
+      if (key !== null) {
+        localStorage.setItem(LS_GEMINI_KEY, key.trim());
+        alert("Gemini API Key saved!");
+      }
+    }
+
+    async function handleOcrImageUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      let apiKey = localStorage.getItem(LS_GEMINI_KEY);
+      if (!apiKey) {
+        apiKey = prompt("First time setup: Enter your free Gemini API Key (from aistudio.google.com):");
+        if (!apiKey) {
+          event.target.value = "";
+          return;
+        }
+        apiKey = apiKey.trim();
+        localStorage.setItem(LS_GEMINI_KEY, apiKey);
+      }
+
+      const statusEl = document.getElementById("ocr-status");
+      statusEl.style.display = "block";
+      statusEl.style.color = "var(--neon-yellow)";
+      statusEl.innerText = "⏳ Reading handwritten note with AI... please wait...";
+
+      try {
+        const base64Data = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result.split(",")[1]);
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+
+        const promptText = `Extract all gaming center booking/register entries from this handwritten note image.
+Return ONLY a valid JSON array of objects with these exact keys (use reasonable defaults if missing):
+- "name": player name (string)
+- "mobile": mobile number (string, default "-")
+- "system": system name e.g. "1 SYSTEM (PS5)" (string)
+- "startTime": 24-hour HH:MM format if visible, else ""
+- "endTime": 24-hour HH:MM format if visible, else ""
+- "players": number of players (integer, default 1)
+- "amount": paid amount in INR (number, default 0)
+Do not include markdown code fences.`;
+
+        const resp = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{
+                parts: [
+                  { text: promptText },
+                  { inline_data: { mime_type: file.type || "image/jpeg", data: base64Data } }
+                ]
+              }]
+            })
+          }
+        );
+
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.error?.message || "Gemini API error");
+
+        let rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || "[]";
+        rawText = rawText.replace(/```json|```/g, "").trim();
+        const entries = JSON.parse(rawText);
+
+        if (!Array.isArray(entries) || entries.length === 0) {
+          throw new Error("No entries found in the image.");
+        }
+
+        const now = new Date();
+        const dateStr = now.toLocaleDateString('en-IN');
+        let totalAmount = 0;
+
+        entries.forEach((e, i) => {
+          const amt = parseFloat(e.amount) || 0;
+          totalAmount += amt;
+          const slot = (e.startTime && e.endTime)
+            ? `${formatTime24To12(e.startTime)} - ${formatTime24To12(e.endTime)}`
+            : (e.startTime || "From Note");
+
+          let durationMins = 60;
+          let durationText = "From Note";
+          if (e.startTime && e.endTime) {
+            const [sh, sm] = e.startTime.split(":").map(Number);
+            const [eh, em] = e.endTime.split(":").map(Number);
+            let diff = (eh * 60 + em) - (sh * 60 + sm);
+            if (diff < 0) diff += 1440;
+            durationMins = diff;
+            durationText = `${Math.floor(diff/60)} hrs ${diff%60} mins`;
+          }
+
+          bookingList.unshift({
+            id: Date.now() + i,
+            date: dateStr,
+            name: e.name || `Player ${i+1}`,
+            mobile: e.mobile || "-",
+            system: e.system || "1 SYSTEM (PS5)",
+            timeSlot: slot,
+            durationText: durationText,
+            amount: amt
+          });
+
+          historyList.unshift({
+            id: Date.now() + 1000 + i,
+            dateKey: now.toISOString().split('T')[0],
+            monthKey: now.toISOString().slice(0, 7),
+            yearKey: String(now.getFullYear()),
+            dateTime: `${dateStr} ${format12(now)}`,
+            sysName: e.system || "Note Entry",
+            players: parseInt(e.players) || 1,
+            durationMins: durationMins,
+            gameBill: amt,
+            snackBill: 0,
+            totalBill: amt
+          });
+        });
+
+        localStorage.setItem(LS_BOOKINGS, JSON.stringify(bookingList));
+        localStorage.setItem(LS_HISTORY, JSON.stringify(historyList));
+        scheduleCloudSave();
+        renderBookingTable();
+        updateAnalyticsKPIs();
+
+        statusEl.style.color = "var(--neon-green)";
+        statusEl.innerText = `✅ Added ${entries.length} entries (Total ₹${totalAmount.toFixed(2)}) to Register Booking & Revenue!`;
+      } catch (err) {
+        console.error(err);
+        statusEl.style.color = "var(--neon-red)";
+        statusEl.innerText = `❌ Error: ${err.message}`;
+      } finally {
+        event.target.value = "";
+      }
+    }
+
     function renderBookingSystemDropdown() {
       const select = document.getElementById("book-system-select");
       select.innerHTML = "";
