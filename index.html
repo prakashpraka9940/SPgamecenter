@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title id="html-doc-title">SP GAME CITY - Pro Gaming Lounge & Console Arena</title>
 
-  <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Oxanium:wght@600;700;800&family=Share+Tech+Mono&display=swap" rel="stylesheet">
@@ -27,7 +26,7 @@
     * { box-sizing: border-box; }
     body {
       background-color: var(--bg);
-      background-image: 
+      background-image:
         radial-gradient(ellipse 80% 50% at 50% -20%, rgba(0, 240, 255, 0.12), transparent),
         radial-gradient(ellipse 60% 40% at 50% 120%, rgba(200, 0, 255, 0.1), transparent),
         linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
@@ -346,7 +345,6 @@
     </div>
   </div>
 
-  <!-- MODALS (kept identical) -->
   <div class="admin-modal-backdrop" id="history-modal">
     <div class="admin-modal-box">
       <div class="modal-header">
@@ -414,6 +412,7 @@
   <div class="admin-modal-backdrop" id="trash-modal">
     <div class="admin-modal-box" style="max-width:750px;">
       <div class="modal-header"><h2>♻️ RECOVERY BIN (DELETED HISTORY)</h2><button class="btn-close-modal" onclick="closeModal('trash-modal')">CLOSE</button></div>
+      <p style="font-size:12px; color:#94a3b8; margin-bottom:12px;">Reset செய்த பதிவுகள் இங்கே இருக்கும்; தேவையானவற்றை Restore செய்யலாம்.</p>
       <div style="overflow-x:auto;">
         <table><thead><tr><th>DATE & TIME</th><th>SYSTEM</th><th>PLAYERS</th><th>TOTAL</th><th style="text-align:right;">ACTION</th></tr></thead><tbody id="trash-table-body"></tbody></table>
       </div>
@@ -768,6 +767,15 @@
       return `${String(h).padStart(2,'0')}:${m}:${s} ${ampm}`;
     }
 
+    function formatTime24To12(timeStr) {
+      if (!timeStr) return "--";
+      const [hStr, mStr] = timeStr.split(":");
+      let h = parseInt(hStr, 10);
+      const ampm = h >= 12 ? "PM" : "AM";
+      h = h % 12 || 12;
+      return `${String(h).padStart(2, '0')}:${mStr} ${ampm}`;
+    }
+
     function getSystemSnacksTotal(sysId) {
       return snacksList.filter(item => item.sysId === sysId).reduce((sum, item) => sum + item.price, 0);
     }
@@ -834,11 +842,11 @@
     }
 
     function togglePlayers(sysId, count) { state.find(s => s.id === sysId).players = count; renderCards(); }
-    function setTargetLimit(sysId, mins) { state.find(s => s.id === sysId).targetMins = parseInt(mins); }
+    function setTargetLimit(sysId, mins) { state.find(s => s.id === sysId).targetMins = parseInt(mins, 10); }
     function handleTimeChange(sysId) {
       const sys = state.find(s => s.id === sysId);
-      let h = parseInt(document.getElementById(`in-h-${sysId}`).value) || 1;
-      let m = parseInt(document.getElementById(`in-m-${sysId}`).value) || 0;
+      let h = parseInt(document.getElementById(`in-h-${sysId}`).value, 10) || 1;
+      let m = parseInt(document.getElementById(`in-m-${sysId}`).value, 10) || 0;
       const ampm = document.getElementById(`in-ampm-${sysId}`).value;
       if (h < 1) h = 1; if (h > 12) h = 12; if (m < 0) m = 0; if (m > 59) m = 59;
       sys.startH = h; sys.startM = m; sys.startAmpm = ampm;
@@ -955,6 +963,222 @@
       });
     }
 
+    async function resetAllHistory() {
+      if (!historyList.length) { alert("History is already empty!"); return; }
+      if (!confirm("Reset all history? Records will be moved to Recovery Bin.")) return;
+      trashList.push(...historyList);
+      historyList = [];
+      localStorage.setItem(LS_HISTORY, JSON.stringify(historyList));
+      localStorage.setItem(LS_TRASH, JSON.stringify(trashList));
+      await saveCloudData();
+      document.getElementById("btn-open-trash").innerText = `♻️ RECOVERY BIN (${trashList.length})`;
+      renderHistoryTable(); updateAnalyticsKPIs();
+    }
+
+    function openTrashBinModal() { renderTrashTable(); document.getElementById("trash-modal").style.display = "flex"; }
+    function renderTrashTable() {
+      const tbody = document.getElementById("trash-table-body");
+      tbody.innerHTML = trashList.length ? "" : `<tr><td colspan="5" style="text-align:center; color:#64748b; padding:16px;">Recovery Bin is empty.</td></tr>`;
+      trashList.forEach(rec => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td style="font-size:11px; color:#94a3b8;">${rec.dateTime}</td><td><strong>${rec.sysName}</strong></td><td>${rec.players}P</td><td style="color:var(--neon-green);">₹${rec.totalBill.toFixed(2)}</td><td style="text-align:right;"><button class="btn-row-edit" onclick="restoreTrashRecord(${rec.id})">Restore</button></td>`;
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function restoreTrashRecord(id) {
+      const rec = trashList.find(r => r.id === id);
+      if (!rec) return;
+      trashList = trashList.filter(r => r.id !== id);
+      historyList.unshift(rec);
+      localStorage.setItem(LS_HISTORY, JSON.stringify(historyList));
+      localStorage.setItem(LS_TRASH, JSON.stringify(trashList));
+      await saveCloudData();
+      document.getElementById("btn-open-trash").innerText = `♻️ RECOVERY BIN (${trashList.length})`;
+      renderTrashTable(); renderHistoryTable(); updateAnalyticsKPIs();
+    }
+
+    function openEditHistory(id) {
+      const rec = historyList.find(r => r.id === id);
+      if (!rec) return;
+      document.getElementById("edit-hist-id").value = rec.id;
+      document.getElementById("edit-hist-sys").value = rec.sysName;
+      document.getElementById("edit-hist-players").value = rec.players;
+      document.getElementById("edit-hist-mins").value = rec.durationMins;
+      document.getElementById("edit-hist-gamebill").value = rec.gameBill;
+      document.getElementById("edit-hist-snackbill").value = rec.snackBill;
+      document.getElementById("edit-history-box").style.display = "block";
+    }
+
+    async function saveEditedHistory() {
+      const id = parseInt(document.getElementById("edit-hist-id").value, 10);
+      const idx = historyList.findIndex(r => r.id === id);
+      if (idx === -1) return;
+      const gameBill = parseFloat(document.getElementById("edit-hist-gamebill").value) || 0;
+      const snackBill = parseFloat(document.getElementById("edit-hist-snackbill").value) || 0;
+      historyList[idx].sysName = document.getElementById("edit-hist-sys").value.trim();
+      historyList[idx].players = parseInt(document.getElementById("edit-hist-players").value, 10) || 0;
+      historyList[idx].durationMins = parseFloat(document.getElementById("edit-hist-mins").value) || 0;
+      historyList[idx].gameBill = gameBill;
+      historyList[idx].snackBill = snackBill;
+      historyList[idx].totalBill = parseFloat((gameBill + snackBill).toFixed(2));
+      localStorage.setItem(LS_HISTORY, JSON.stringify(historyList));
+      await saveCloudData();
+      document.getElementById("edit-history-box").style.display = "none";
+      renderHistoryTable(); updateAnalyticsKPIs();
+    }
+
+    async function deleteHistoryRecord(id) {
+      if (!confirm("Move this record to trash?")) return;
+      const rec = historyList.find(r => r.id === id);
+      if (rec) trashList.push(rec);
+      historyList = historyList.filter(r => r.id !== id);
+      localStorage.setItem(LS_HISTORY, JSON.stringify(historyList));
+      localStorage.setItem(LS_TRASH, JSON.stringify(trashList));
+      await saveCloudData();
+      document.getElementById("btn-open-trash").innerText = `♻️ RECOVERY BIN (${trashList.length})`;
+      renderHistoryTable(); updateAnalyticsKPIs();
+    }
+
+    function setGeminiApiKey() {
+      const current = localStorage.getItem(LS_GEMINI_KEY) || "";
+      const key = prompt("Enter your free Gemini API Key:", current);
+      if (key !== null) { localStorage.setItem(LS_GEMINI_KEY, key.trim()); alert("Gemini API Key saved!"); }
+    }
+
+    function parseNoteDate(rawDate, fallbackDate) {
+      const fallback = new Date(fallbackDate.getTime());
+      if (!rawDate) return fallback;
+      const m = String(rawDate).trim().replace(/\s+/g, "").match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
+      if (!m) return fallback;
+      const day = parseInt(m[1], 10), month = parseInt(m[2], 10);
+      let year = parseInt(m[3], 10);
+      if (year < 100) year += 2000;
+      const parsed = new Date(year, month - 1, day);
+      return Number.isNaN(parsed.getTime()) ? fallback : parsed;
+    }
+
+    async function handleOcrImageUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      let apiKey = localStorage.getItem(LS_GEMINI_KEY);
+      if (!apiKey) {
+        apiKey = prompt("Enter your free Gemini API Key:");
+        if (!apiKey) { event.target.value = ""; return; }
+        localStorage.setItem(LS_GEMINI_KEY, apiKey.trim());
+      }
+      const statusEl = document.getElementById("ocr-status");
+      statusEl.style.display = "block"; statusEl.style.color = "var(--neon-yellow)";
+      statusEl.innerText = "⏳ Reading handwritten note with AI...";
+      try {
+        const base64Data = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result.split(",")[1]);
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            generationConfig: { temperature: 0.1, response_mime_type: "application/json" },
+            contents: [{ parts: [
+              { text: 'Extract rows as JSON array: [{"date":"DD/MM/YY","name":"","mobile":"","system":"","startTime":"","endTime":"","players":1,"amount":0}]' },
+              { inline_data: { mime_type: file.type || "image/jpeg", data: base64Data } }
+            ]}]
+          })
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.error?.message || `HTTP ${resp.status}`);
+        const rawText = (data.candidates?.[0]?.content?.parts?.[0]?.text || "[]").replace(/```json|```/g, "").trim();
+        const entries = JSON.parse(rawText);
+        if (!Array.isArray(entries) || !entries.length) throw new Error("No entries found.");
+        const now = new Date();
+        let totalAmount = 0;
+        entries.forEach((e, i) => {
+          const amt = parseFloat(e.amount) || 0;
+          totalAmount += amt;
+          const d = parseNoteDate(e.date, now);
+          const dateStr = d.toLocaleDateString("en-IN");
+          const dateKey = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+          const playersCount = parseInt(e.players, 10) || 1;
+          const sysLabel = e.system ? String(e.system) : "Register Entry";
+          bookingList.unshift({ id: Date.now()+i, date: dateStr, name: e.name || `Player ${i+1}`, mobile: e.mobile || "-", system: sysLabel, timeSlot: (e.startTime && e.endTime) ? `${e.startTime} - ${e.endTime}` : "From Note", durationText: `${playersCount}P`, amount: amt });
+          historyList.unshift({ id: Date.now()+1000+i, dateKey, monthKey: dateKey.slice(0,7), yearKey: String(d.getFullYear()), dateTime: `${dateStr} ${e.startTime || format12(now)}`, sysName: sysLabel, players: playersCount, durationMins: 60, gameBill: amt, snackBill: 0, totalBill: amt });
+        });
+        localStorage.setItem(LS_BOOKINGS, JSON.stringify(bookingList));
+        localStorage.setItem(LS_HISTORY, JSON.stringify(historyList));
+        await saveCloudData();
+        renderBookingTable(); updateAnalyticsKPIs();
+        statusEl.style.color = "var(--neon-green)";
+        statusEl.innerText = `✅ Added ${entries.length} entries (₹${totalAmount.toFixed(2)}).`;
+      } catch (err) {
+        statusEl.style.color = "var(--neon-red)";
+        statusEl.innerText = `❌ Error: ${err.message}`;
+      } finally { event.target.value = ""; }
+    }
+
+    function renderBookingSystemDropdown() {
+      const select = document.getElementById("book-system-select");
+      if (!select) return;
+      select.innerHTML = "";
+      systemConfigs.forEach(sys => { const opt = document.createElement("option"); opt.value = `${sys.name} (${sys.console})`; opt.innerText = `${sys.name} (${sys.console})`; select.appendChild(opt); });
+    }
+
+    function calculateBookingDuration() {
+      const startVal = document.getElementById("book-start-time").value;
+      const endVal = document.getElementById("book-end-time").value;
+      const badge = document.getElementById("book-calc-duration");
+      if (!startVal || !endVal) { badge.innerText = "⏱️ Duration: 0 hrs 0 mins"; return { text: "0 hrs 0 mins" }; }
+      const [sh, sm] = startVal.split(":").map(Number);
+      const [eh, em] = endVal.split(":").map(Number);
+      let startMins = sh * 60 + sm, endMins = eh * 60 + em;
+      if (endMins < startMins) endMins += 1440;
+      const diffMins = endMins - startMins;
+      const hrs = Math.floor(diffMins / 60), mins = diffMins % 60;
+      const text = `${hrs} hr${hrs !== 1 ? 's' : ''} ${mins} min${mins !== 1 ? 's' : ''} (${(diffMins/60).toFixed(2)} hrs)`;
+      badge.innerText = `⏱️ Duration: ${text}`;
+      return { text };
+    }
+
+    function openBookingModal() { renderBookingTable(); document.getElementById("booking-modal").style.display = "flex"; }
+
+    async function saveBookingEntry() {
+      const name = document.getElementById("book-player-name").value.trim();
+      const mobile = document.getElementById("book-mobile").value.trim();
+      const system = document.getElementById("book-system-select").value;
+      const startTime = document.getElementById("book-start-time").value;
+      const endTime = document.getElementById("book-end-time").value;
+      const amount = parseFloat(document.getElementById("book-amount").value);
+      if (!name || !mobile || !startTime || !endTime || isNaN(amount) || amount <= 0) { alert("Fill all booking fields!"); return; }
+      const durationObj = calculateBookingDuration();
+      bookingList.unshift({ id: Date.now(), date: new Date().toLocaleDateString("en-IN"), name, mobile, system, timeSlot: `${formatTime24To12(startTime)} - ${formatTime24To12(endTime)}`, durationText: durationObj.text, amount });
+      localStorage.setItem(LS_BOOKINGS, JSON.stringify(bookingList));
+      await saveCloudData();
+      document.getElementById("book-player-name").value = ""; document.getElementById("book-mobile").value = "";
+      document.getElementById("book-start-time").value = ""; document.getElementById("book-end-time").value = "";
+      document.getElementById("book-amount").value = "";
+      document.getElementById("book-calc-duration").innerText = "⏱️ Duration: 0 hrs 0 mins";
+      renderBookingTable();
+    }
+
+    function renderBookingTable() {
+      const tbody = document.getElementById("booking-table-body");
+      tbody.innerHTML = bookingList.length ? "" : `<tr><td colspan="8" style="text-align:center; color:#64748b; padding:16px;">No bookings recorded yet.</td></tr>`;
+      bookingList.forEach(b => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td style="font-size:11px; color:#94a3b8;">${b.date}</td><td><strong>${b.name}</strong></td><td>${b.mobile}</td><td><span class="sys-tag">${b.system}</span></td><td style="color:var(--ps5-cyan); font-weight:bold;">${b.timeSlot}</td><td style="color:var(--neon-yellow); font-weight:bold;">${b.durationText || '--'}</td><td style="color:var(--neon-green); font-weight:800;">₹${b.amount.toFixed(2)}</td><td style="text-align:right;"><button class="btn-row-del" onclick="deleteBooking(${b.id})">Delete</button></td>`;
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function deleteBooking(id) {
+      if (!confirm("Delete this booking entry?")) return;
+      bookingList = bookingList.filter(b => b.id !== id);
+      localStorage.setItem(LS_BOOKINGS, JSON.stringify(bookingList));
+      await saveCloudData(); renderBookingTable();
+    }
+
     function openSystemsModal() { renderManageSystemsTable(); document.getElementById("systems-modal").style.display = "flex"; }
     function renderManageSystemsTable() {
       const tbody = document.getElementById("systems-manage-body");
@@ -973,7 +1197,7 @@
       if (!name || isNaN(rate) || rate <= 0) { alert("Enter valid system title and 30-min rate!"); return; }
       if (editId) {
         const idx = systemConfigs.findIndex(s => s.id == editId);
-        if (idx > -1) systemConfigs[idx] = { id: parseInt(editId), name, console: consoleType, baseHalfHour: rate };
+        if (idx > -1) systemConfigs[idx] = { id: parseInt(editId, 10), name, console: consoleType, baseHalfHour: rate };
         document.getElementById("sys-edit-id").value = ""; document.getElementById("sys-form-btn").innerText = "+ ADD SYSTEM";
       } else {
         const newId = systemConfigs.length ? Math.max(...systemConfigs.map(s => s.id)) + 1 : 1;
@@ -1016,11 +1240,7 @@
     function saveProfileSettings() {
       const newTitle = document.getElementById("prof-site-title").value.trim();
       if (!newTitle) { alert("Website Name cannot be empty!"); return; }
-      siteSettings = {
-        title: newTitle,
-        tagline: document.getElementById("prof-site-tagline").value.trim() || "Pro Gaming Lounge & Console Arena",
-        logo: document.getElementById("prof-logo-url").value.trim()
-      };
+      siteSettings = { title: newTitle, tagline: document.getElementById("prof-site-tagline").value.trim() || "Pro Gaming Lounge & Console Arena", logo: document.getElementById("prof-logo-url").value.trim() };
       const newUser = document.getElementById("prof-admin-user").value.trim() || "ADMIN";
       localStorage.setItem(LS_SITE, JSON.stringify(siteSettings));
       localStorage.setItem(LS_ADMIN, JSON.stringify({ username: newUser }));
@@ -1034,11 +1254,12 @@
 
     function renderSnackSystemDropdown() {
       const select = document.getElementById("snack-target-sys");
+      if (!select) return;
       select.innerHTML = "";
       systemConfigs.forEach(sys => { const opt = document.createElement("option"); opt.value = sys.id; opt.innerText = `${sys.name} (${sys.console})`; select.appendChild(opt); });
     }
     function addNewSnack() {
-      const sysId = parseInt(document.getElementById("snack-target-sys").value);
+      const sysId = parseInt(document.getElementById("snack-target-sys").value, 10);
       const name = document.getElementById("snack-name").value.trim();
       const price = parseFloat(document.getElementById("snack-price").value);
       if (!name || isNaN(price) || price <= 0) { alert("Please enter a valid item name and price!"); return; }
