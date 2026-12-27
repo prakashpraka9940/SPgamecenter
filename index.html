@@ -2139,6 +2139,21 @@
       }
     }
 
+    function parseNoteDate(rawDate, fallbackDate) {
+      const fallback = new Date(fallbackDate.getTime());
+      if (!rawDate) return fallback;
+      const cleaned = String(rawDate).trim().replace(/\s+/g, "");
+      const m = cleaned.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
+      if (!m) return fallback;
+      const day = parseInt(m[1], 10);
+      const month = parseInt(m[2], 10);
+      let year = parseInt(m[3], 10);
+      if (year < 100) year += 2000;
+      if (month < 1 || month > 12 || day < 1 || day > 31) return fallback;
+      const parsed = new Date(year, month - 1, day);
+      return Number.isNaN(parsed.getTime()) ? fallback : parsed;
+    }
+
     async function handleOcrImageUpload(event) {
       const file = event.target.files[0];
       if (!file) return;
@@ -2208,7 +2223,7 @@
 
         const promptText = `Extract all booking/register rows from this handwritten register image.
 Return ONLY a JSON array of objects with keys:
-name (string), mobile (string), system (string), startTime (string), endTime (string), players (number), amount (number).
+date (string in DD/MM/YY format from the Date column), name (string), mobile (string), system (string), startTime (string), endTime (string), players (number), amount (number).
 Keep strings short. Do not include extra commentary.`;
 
         const payload = {
@@ -2245,12 +2260,20 @@ Keep strings short. Do not include extra commentary.`;
         }
 
         const now = new Date();
-        const dateStr = now.toLocaleDateString("en-IN");
         let totalAmount = 0;
 
         entries.forEach((e, i) => {
           const amt = parseFloat(e.amount) || 0;
           totalAmount += amt;
+
+          const entryDate = parseNoteDate(e.date, now);
+          const dateStr = entryDate.toLocaleDateString("en-IN");
+          const yyyy = entryDate.getFullYear();
+          const mm = String(entryDate.getMonth() + 1).padStart(2, "0");
+          const dd = String(entryDate.getDate()).padStart(2, "0");
+          const dateKey = `${yyyy}-${mm}-${dd}`;
+          const monthKey = `${yyyy}-${mm}`;
+          const yearKey = String(yyyy);
 
           const slot = (e.startTime && e.endTime)
             ? `${e.startTime} - ${e.endTime}`
@@ -2272,10 +2295,10 @@ Keep strings short. Do not include extra commentary.`;
 
           historyList.unshift({
             id: Date.now() + 1000 + i,
-            dateKey: now.toISOString().split("T")[0],
-            monthKey: now.toISOString().slice(0, 7),
-            yearKey: String(now.getFullYear()),
-            dateTime: `${dateStr} ${format12(now)}`,
+            dateKey: dateKey,
+            monthKey: monthKey,
+            yearKey: yearKey,
+            dateTime: `${dateStr} ${e.startTime || format12(now)}`,
             sysName: sysLabel,
             players: playersCount,
             durationMins: 60,
@@ -2292,7 +2315,7 @@ Keep strings short. Do not include extra commentary.`;
         updateAnalyticsKPIs();
 
         statusEl.style.color = "var(--neon-green)";
-        statusEl.innerText = `✅ Added ${entries.length} entries (Total ₹${totalAmount.toFixed(2)}) to Register Booking & Revenue!`;
+        statusEl.innerText = `✅ Added ${entries.length} entries (Total ₹${totalAmount.toFixed(2)}) with note dates to Register Booking & Revenue!`;
       } catch (err) {
         console.error(err);
         statusEl.style.color = "var(--neon-red)";
